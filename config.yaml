@@ -1,0 +1,201 @@
+# ==============================================================================
+# Configuration for:
+# "Explainable Machine Learning-Based Early Detection and Severity Assessment
+#  of Abnormal Events in Oil Wells"
+# ==============================================================================
+
+project:
+  name: "Explainable ML Early Detection & Severity Assessment of Oil-Well Abnormal Events"
+  version: "1.0.0"
+  random_seed: 42
+
+dataset:
+  name: "3W Dataset"
+  version: "2.0.0"
+  source_uci_url: "https://archive.ics.uci.edu/dataset/540/3w+dataset"
+  source_github_url: "https://github.com/petrobras/3W"
+  figshare_doi: "10.6084/m9.figshare.29205836"
+  figshare_article_id: "29205836"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  # Only use real offshore oil-well recordings (WELL-*) to strictly avoid synthetic/simulated/hand-drawn training data
+  include_real_only: true
+  # Official 3W Dataset 2.0.0 event class names (codes 101-109 represent transient phases of 1-9)
+  class_names:
+    0: "Normal Operation"
+    1: "Abrupt Increase of BSW"
+    2: "Spurious Closure of DHSV"
+    3: "Severe Slugging"
+    4: "Flow Instability"
+    5: "Rapid Productivity Loss"
+    6: "Quick Restriction in PCK"
+    7: "Scaling in PCK"
+    8: "Hydrate in Production Line"
+    9: "Hydrate in Service Line"
+  # Map transient codes (100 + k) to their target event class k for early-stage supervised detection
+  # while retaining original raw transient vs steady-state codes for scientifically valid lead-time measurement
+  map_transient_to_event_class: true
+  # Minimum number of distinct real wells required per class to retain a class for cross-well evaluation
+  min_wells_per_class: 2
+
+preprocessing:
+  # Drop sensors that have higher than this fraction of missing values across all real recordings
+  max_sensor_missing_ratio: 0.70
+  # Per-recording causal forward-fill limit (in samples/seconds) before falling back to training-set median
+  ffill_limit: 60
+  # Rolling baseline window (in number of windows) for computing causal deviation features
+  baseline_lookback_windows: 6
+  # Cap extreme numeric outliers during deviation normalization (in standard deviations)
+  deviation_zscore_clip: 6.0
+  # Resample/verify 1 Hz cadence if needed
+  expected_sampling_seconds: 1.0
+
+windowing:
+  window_size_seconds: 60
+  step_size_seconds: 10
+  # Minimum valid observations required inside a window
+  min_valid_fraction: 0.5
+  # Maximum windows sampled from pure-normal recordings to avoid extreme storage/memory bloat while keeping full fault episodes intact
+  max_windows_per_normal_recording: 180
+  # For fault recordings, keep full recording up to max_windows_per_event_recording centered/covering pre-event + transient + event
+  max_windows_per_event_recording: 400
+  # Label assignment rule inside each causal window [t - W, t]:
+  # "last_valid": uses the label at window_end (most recent causal state)
+  label_strategy: "last_valid"
+
+splitting:
+  # Well-wise separation: no well appears in more than one split
+  train_well_fraction: 0.60
+  val_well_fraction: 0.20
+  test_well_fraction: 0.20
+  # Additional cross-well k-fold evaluation across distinct wells
+  cross_well_folds: 5
+
+xgboost:
+  # Single primary ML classification model: XGBoost (Extreme Gradient Boosting)
+  objective: "multi:softprob"
+  eval_metric: "mlogloss"
+  tree_method: "hist"
+  n_jobs: -1
+  early_stopping_rounds: 25
+  use_class_weights: true
+  # Baseline XGBoost configuration
+  baseline:
+    n_estimators: 100
+    max_depth: 4
+    learning_rate: 0.10
+    subsample: 0.85
+    colsample_bytree: 0.85
+    min_child_weight: 5
+    reg_alpha: 0.0
+    reg_lambda: 1.0
+  # Candidate hyperparameter configurations for legitimate validation-set tuning (all XGBoost)
+  tuning_grid:
+    - name: "xgb_depth4_lr006_reg"
+      n_estimators: 350
+      max_depth: 4
+      learning_rate: 0.06
+      subsample: 0.75
+      colsample_bytree: 0.55
+      min_child_weight: 20
+      reg_alpha: 1.5
+      reg_lambda: 5.0
+    - name: "xgb_depth5_lr005_reg"
+      n_estimators: 400
+      max_depth: 5
+      learning_rate: 0.05
+      subsample: 0.75
+      colsample_bytree: 0.50
+      min_child_weight: 25
+      reg_alpha: 2.0
+      reg_lambda: 6.0
+    - name: "xgb_depth3_lr005_strongreg"
+      n_estimators: 450
+      max_depth: 3
+      learning_rate: 0.05
+      subsample: 0.70
+      colsample_bytree: 0.50
+      min_child_weight: 30
+      reg_alpha: 3.0
+      reg_lambda: 10.0
+    - name: "xgb_depth6_lr004_reg"
+      n_estimators: 400
+      max_depth: 6
+      learning_rate: 0.04
+      subsample: 0.80
+      colsample_bytree: 0.55
+      min_child_weight: 15
+      reg_alpha: 1.0
+      reg_lambda: 4.0
+
+early_warning:
+  # Developing behaviour threshold (P(abnormal) = 1 - P(Normal))
+  developing_probability_threshold: 0.45
+  # Reliable warning probability threshold
+  warning_probability_threshold: 0.65
+  # High-confidence / critical warning probability threshold
+  critical_probability_threshold: 0.85
+  # Minimum confidence on predicted abnormal class to count toward persistent warning
+  min_event_confidence: 0.40
+  # Number of consecutive windows meeting warning threshold before issuing FIRST_RELIABLE_WARNING_TIME
+  persistence_windows: 3
+
+severity:
+  # Transparent, reproducible model-derived risk score formula (0 - 100):
+  # Risk = 100 * (w_prob * abnormal_prob + w_dev * normalized_sensor_deviation + w_pers * persistence_factor)
+  disclaimer: "Model-Derived Risk Index — Not an Operational Safety Threshold."
+  weights:
+    abnormal_probability: 0.55
+    sensor_deviation: 0.25
+    temporal_persistence: 0.20
+  # Persistence saturation window count (at which persistence_factor reaches 1.0)
+  persistence_saturation_windows: 6
+  categories:
+    low:
+      min: 0
+      max: 25
+      label: "Low"
+    moderate:
+      min: 26
+      max: 50
+      label: "Moderate"
+    high:
+      min: 51
+      max: 75
+      label: "High"
+    critical:
+      min: 76
+      max: 100
+      label: "Critical"
+
+explainability:
+  # Number of background samples saved for reference & global SHAP computation
+  global_shap_max_samples: 1500
+  top_k_features: 10
+  top_k_sensors: 6
+
+paths:
+  models_dir: "models"
+  xgboost_model_dir: "models/xgboost_model"
+  preprocessing_dir: "models/preprocessing_pipeline"
+  metadata_dir: "models/model_metadata"
+  reports_dir: "reports"
+  metrics_dir: "reports/metrics"
+  figures_dir: "reports/figures"
+  validation_report_dir: "reports/validation_report"
+
+replay:
+  default_speed: 1.0
+  available_speeds: [0.5, 1.0, 2.0, 5.0, 10.0]
+  max_cached_recordings: 8
+  max_replay_windows: 600
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+

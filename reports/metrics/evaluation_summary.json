@@ -1,0 +1,501 @@
+{
+  "evaluated_at_utc": "2026-11-21T15:53:10.377472+00:00",
+  "dataset": {
+    "name": "3W Dataset",
+    "version": "2.0.0",
+    "source_uci_url": "https://archive.ics.uci.edu/dataset/540/3w+dataset",
+    "source_github_url": "https://github.com/petrobras/3W",
+    "figshare_doi": "https://doi.org/10.6084/m9.figshare.29205836",
+    "num_unique_wells": 40,
+    "inspected_recordings": 1119,
+    "total_observations": 32872250,
+    "selected_sensors": [
+      "ABER-CKP",
+      "ESTADO-DHSV",
+      "ESTADO-M1",
+      "ESTADO-M2",
+      "ESTADO-PXO",
+      "ESTADO-SDV-GL",
+      "ESTADO-SDV-P",
+      "ESTADO-W1",
+      "ESTADO-W2",
+      "ESTADO-XO",
+      "P-ANULAR",
+      "P-JUS-CKGL",
+      "P-MON-CKP",
+      "P-PDG",
+      "P-TPT",
+      "QGL",
+      "T-JUS-CKP",
+      "T-PDG",
+      "T-TPT"
+    ],
+    "num_features": 342
+  },
+  "splits": {
+    "train": {
+      "num_wells": 25,
+      "wells": [
+        "WELL-00001",
+        "WELL-00002",
+        "WELL-00007",
+        "WELL-00008",
+        "WELL-00009",
+        "WELL-00011",
+        "WELL-00012",
+        "WELL-00019",
+        "WELL-00020",
+        "WELL-00021",
+        "WELL-00022",
+        "WELL-00025",
+        "WELL-00028",
+        "WELL-00029",
+        "WELL-00031",
+        "WELL-00032",
+        "WELL-00033",
+        "WELL-00034",
+        "WELL-00035",
+        "WELL-00036",
+        "WELL-00037",
+        "WELL-00038",
+        "WELL-00039",
+        "WELL-00041",
+        "WELL-00042"
+      ],
+      "num_recordings": 613,
+      "num_windows": 157756,
+      "class_distribution": {
+        "0": 80195,
+        "1": 534,
+        "2": 3636,
+        "3": 400,
+        "4": 63200,
+        "5": 1602,
+        "6": 695,
+        "7": 2937,
+        "8": 2403,
+        "9": 2154
+      }
+    },
+    "val": {
+      "num_wells": 8,
+      "wells": [
+        "WELL-00003",
+        "WELL-00004",
+        "WELL-00005",
+        "WELL-00016",
+        "WELL-00024",
+        "WELL-00027",
+        "WELL-00030",
+        "WELL-00040"
+      ],
+      "num_recordings": 235,
+      "num_windows": 66622,
+      "class_distribution": {
+        "0": 26068,
+        "2": 801,
+        "4": 32400,
+        "5": 881,
+        "6": 248,
+        "7": 5073,
+        "8": 534,
+        "9": 617
+      }
+    },
+    "test": {
+      "num_wells": 7,
+      "wells": [
+        "WELL-00006",
+        "WELL-00010",
+        "WELL-00013",
+        "WELL-00014",
+        "WELL-00015",
+        "WELL-00023",
+        "WELL-00026"
+      ],
+      "num_recordings": 271,
+      "num_windows": 82220,
+      "class_distribution": {
+        "0": 23853,
+        "1": 534,
+        "2": 534,
+        "3": 12400,
+        "4": 41600,
+        "5": 267,
+        "7": 1602,
+        "8": 801,
+        "9": 629
+      }
+    }
+  },
+  "final_test_metrics": {
+    "num_samples": 82220,
+    "accuracy": 0.2962,
+    "macro_precision": 0.3021,
+    "macro_recall": 0.2875,
+    "macro_f1": 0.2193,
+    "weighted_precision": 0.2015,
+    "weighted_recall": 0.2962,
+    "weighted_f1": 0.1441,
+    "macro_pr_auc": 0.3565,
+    "abnormal_binary_pr_auc": 0.7759,
+    "false_positive_rate": 0.0145,
+    "false_negative_rate": 0.9395,
+    "abnormal_recall": 0.0605,
+    "abnormal_precision": 0.9108,
+    "binary_confusion": {
+      "tn": 23507,
+      "fp": 346,
+      "fn": 54833,
+      "tp": 3534
+    },
+    "confusion_matrix": [
+      [
+        23507,
+        0,
+        0,
+        0,
+        71,
+        10,
+        0,
+        17,
+        5,
+        243
+      ],
+      [
+        526,
+        0,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        272,
+        0,
+        262,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        11130,
+        0,
+        512,
+        0,
+        38,
+        6,
+        0,
+        10,
+        28,
+        676
+      ],
+      [
+        40228,
+        0,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        1340
+      ],
+      [
+        12,
+        0,
+        0,
+        0,
+        27,
+        185,
+        0,
+        0,
+        43,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1432,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        169,
+        0,
+        0
+      ],
+      [
+        798,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0
+      ],
+      [
+        435,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        194
+      ]
+    ],
+    "class_labels": [
+      {
+        "encoded_idx": 0,
+        "class_id": 0,
+        "class_name": "Normal Operation"
+      },
+      {
+        "encoded_idx": 1,
+        "class_id": 1,
+        "class_name": "Abrupt Increase of BSW"
+      },
+      {
+        "encoded_idx": 2,
+        "class_id": 2,
+        "class_name": "Spurious Closure of DHSV"
+      },
+      {
+        "encoded_idx": 3,
+        "class_id": 3,
+        "class_name": "Severe Slugging"
+      },
+      {
+        "encoded_idx": 4,
+        "class_id": 4,
+        "class_name": "Flow Instability"
+      },
+      {
+        "encoded_idx": 5,
+        "class_id": 5,
+        "class_name": "Rapid Productivity Loss"
+      },
+      {
+        "encoded_idx": 6,
+        "class_id": 6,
+        "class_name": "Quick Restriction in PCK"
+      },
+      {
+        "encoded_idx": 7,
+        "class_id": 7,
+        "class_name": "Scaling in PCK"
+      },
+      {
+        "encoded_idx": 8,
+        "class_id": 8,
+        "class_name": "Hydrate in Production Line"
+      },
+      {
+        "encoded_idx": 9,
+        "class_id": 9,
+        "class_name": "Hydrate in Service Line"
+      }
+    ],
+    "per_class": [
+      {
+        "encoded_idx": 0,
+        "class_id": 0,
+        "class_name": "Normal Operation",
+        "support": 23853,
+        "predicted_count": 78340,
+        "precision": 0.3001,
+        "recall": 0.9855,
+        "f1_score": 0.4601,
+        "pr_auc": 0.266
+      },
+      {
+        "encoded_idx": 1,
+        "class_id": 1,
+        "class_name": "Abrupt Increase of BSW",
+        "support": 534,
+        "predicted_count": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "pr_auc": 0.0036
+      },
+      {
+        "encoded_idx": 2,
+        "class_id": 2,
+        "class_name": "Spurious Closure of DHSV",
+        "support": 534,
+        "predicted_count": 774,
+        "precision": 0.3385,
+        "recall": 0.4906,
+        "f1_score": 0.4006,
+        "pr_auc": 0.4986
+      },
+      {
+        "encoded_idx": 3,
+        "class_id": 3,
+        "class_name": "Severe Slugging",
+        "support": 12400,
+        "predicted_count": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "pr_auc": 0.8111
+      },
+      {
+        "encoded_idx": 4,
+        "class_id": 4,
+        "class_name": "Flow Instability",
+        "support": 41600,
+        "predicted_count": 177,
+        "precision": 0.1808,
+        "recall": 0.0008,
+        "f1_score": 0.0015,
+        "pr_auc": 0.3497
+      },
+      {
+        "encoded_idx": 5,
+        "class_id": 5,
+        "class_name": "Rapid Productivity Loss",
+        "support": 267,
+        "predicted_count": 201,
+        "precision": 0.9204,
+        "recall": 0.6929,
+        "f1_score": 0.7906,
+        "pr_auc": 0.6362
+      },
+      {
+        "encoded_idx": 6,
+        "class_id": 6,
+        "class_name": "Quick Restriction in PCK",
+        "support": 0,
+        "predicted_count": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "pr_auc": null
+      },
+      {
+        "encoded_idx": 7,
+        "class_id": 7,
+        "class_name": "Scaling in PCK",
+        "support": 1602,
+        "predicted_count": 196,
+        "precision": 0.8622,
+        "recall": 0.1055,
+        "f1_score": 0.188,
+        "pr_auc": 0.1673
+      },
+      {
+        "encoded_idx": 8,
+        "class_id": 8,
+        "class_name": "Hydrate in Production Line",
+        "support": 801,
+        "predicted_count": 79,
+        "precision": 0.038,
+        "recall": 0.0037,
+        "f1_score": 0.0068,
+        "pr_auc": 0.3249
+      },
+      {
+        "encoded_idx": 9,
+        "class_id": 9,
+        "class_name": "Hydrate in Service Line",
+        "support": 629,
+        "predicted_count": 2453,
+        "precision": 0.0791,
+        "recall": 0.3084,
+        "f1_score": 0.1259,
+        "pr_auc": 0.1509
+      }
+    ]
+  },
+  "generalization_summary": {
+    "trainval_macro_f1": 0.8528,
+    "unseen_test_macro_f1": 0.2193,
+    "cross_well_oof_macro_f1": 0.2195,
+    "gap_trainval_minus_test": 0.6335,
+    "gap_trainval_minus_oof": 0.6333
+  },
+  "risk_summary": {
+    "disclaimer": "Model-Derived Risk Index \u2014 Not an Operational Safety Threshold.",
+    "weights": {
+      "abnormal_probability": 0.55,
+      "sensor_deviation": 0.25,
+      "temporal_persistence": 0.2
+    },
+    "categories": {
+      "low": {
+        "min": 0,
+        "max": 25,
+        "label": "Low"
+      },
+      "moderate": {
+        "min": 26,
+        "max": 50,
+        "label": "Moderate"
+      },
+      "high": {
+        "min": 51,
+        "max": 75,
+        "label": "High"
+      },
+      "critical": {
+        "min": 76,
+        "max": 100,
+        "label": "Critical"
+      }
+    },
+    "category_counts": {
+      "Low": 52329,
+      "Moderate": 12960,
+      "High": 6151,
+      "Critical": 10780
+    },
+    "true_normal_mean": 18.83,
+    "true_normal_median": 15.5,
+    "true_abnormal_mean": 35.15,
+    "true_abnormal_median": 21.5
+  },
+  "generated_figures": [
+    "confusion_matrix.png",
+    "global_shap_importance.png",
+    "pr_curves.png",
+    "cross_well_performance.png",
+    "lead_time_distribution.png",
+    "risk_score_distribution.png"
+  ],
+  "limitations": [
+    "Real 3W offshore wells exhibit uneven sensor availability and strong class imbalance.",
+    "Detection lead time is computed strictly when a recording contains both a pre-event baseline and a labeled steady-state onset; it is never fabricated.",
+    "Cross-well generalization reflects inherent geological and operational differences across distinct wells.",
+    "SHAP values reflect XGBoost model feature contributions and do not prove physical causality.",
+    "The 0\u2013100 risk score is a Model-Derived Risk Index \u2014 Not an Operational Safety Threshold."
+  ]
+}

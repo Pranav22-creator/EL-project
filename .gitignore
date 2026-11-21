@@ -1,0 +1,27 @@
+# Large raw & processed 3W dataset binaries (automatically acquired via `python run_pipeline.py`)
+data/raw/*.zip
+data/raw/3w_dataset_2.0.0/
+data/raw/**/*.parquet
+data/raw/**/*.csv
+data/processed/*.parquet
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Frontend dependencies & build output
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+.env

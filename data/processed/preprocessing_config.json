@@ -1,0 +1,171 @@
+{
+  "generated_at_utc": "2026-11-21T15:38:15.237450+00:00",
+  "window_size_seconds": 60,
+  "step_size_seconds": 10,
+  "label_strategy": "last_valid",
+  "map_transient_to_event_class": true,
+  "ffill_limit_samples": 60,
+  "baseline_lookback_windows": 6,
+  "sensor_selection": {
+    "max_sensor_missing_ratio": 0.7,
+    "selected_sensors": [
+      "ABER-CKP",
+      "ESTADO-DHSV",
+      "ESTADO-M1",
+      "ESTADO-M2",
+      "ESTADO-PXO",
+      "ESTADO-SDV-GL",
+      "ESTADO-SDV-P",
+      "ESTADO-W1",
+      "ESTADO-W2",
+      "ESTADO-XO",
+      "P-ANULAR",
+      "P-JUS-CKGL",
+      "P-MON-CKP",
+      "P-PDG",
+      "P-TPT",
+      "QGL",
+      "T-JUS-CKP",
+      "T-PDG",
+      "T-TPT"
+    ],
+    "dropped_sensors": {
+      "ABER-CKGL": 0.741681,
+      "P-JUS-BS": 1.0,
+      "P-JUS-CKP": 0.895082,
+      "P-MON-CKGL": 0.990608,
+      "P-MON-SDV-P": 1.0,
+      "PT-P": 1.0,
+      "QBS": 1.0,
+      "T-MON-CKP": 0.8494
+    }
+  },
+  "num_features": 342,
+  "retained_classes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "excluded_classes_insufficient_wells": {},
+  "validation_summary": {
+    "recordings_validated": 1119,
+    "recordings_failed": 0,
+    "total_raw_rows": 32872250,
+    "total_clean_rows": 28843850,
+    "dropped_invalid_timestamps": 0,
+    "dropped_duplicate_timestamps": 0,
+    "dropped_missing_labels": 4028400,
+    "reordered_recordings": 0,
+    "infinite_values_replaced": 0,
+    "total_temporal_gaps_over_10s": 0
+  },
+  "splits": {
+    "train": {
+      "num_wells": 25,
+      "wells": [
+        "WELL-00001",
+        "WELL-00002",
+        "WELL-00007",
+        "WELL-00008",
+        "WELL-00009",
+        "WELL-00011",
+        "WELL-00012",
+        "WELL-00019",
+        "WELL-00020",
+        "WELL-00021",
+        "WELL-00022",
+        "WELL-00025",
+        "WELL-00028",
+        "WELL-00029",
+        "WELL-00031",
+        "WELL-00032",
+        "WELL-00033",
+        "WELL-00034",
+        "WELL-00035",
+        "WELL-00036",
+        "WELL-00037",
+        "WELL-00038",
+        "WELL-00039",
+        "WELL-00041",
+        "WELL-00042"
+      ],
+      "num_recordings": 613,
+      "num_windows": 157756,
+      "class_distribution": {
+        "0": 80195,
+        "1": 534,
+        "2": 3636,
+        "3": 400,
+        "4": 63200,
+        "5": 1602,
+        "6": 695,
+        "7": 2937,
+        "8": 2403,
+        "9": 2154
+      }
+    },
+    "val": {
+      "num_wells": 8,
+      "wells": [
+        "WELL-00003",
+        "WELL-00004",
+        "WELL-00005",
+        "WELL-00016",
+        "WELL-00024",
+        "WELL-00027",
+        "WELL-00030",
+        "WELL-00040"
+      ],
+      "num_recordings": 235,
+      "num_windows": 66622,
+      "class_distribution": {
+        "0": 26068,
+        "2": 801,
+        "4": 32400,
+        "5": 881,
+        "6": 248,
+        "7": 5073,
+        "8": 534,
+        "9": 617
+      }
+    },
+    "test": {
+      "num_wells": 7,
+      "wells": [
+        "WELL-00006",
+        "WELL-00010",
+        "WELL-00013",
+        "WELL-00014",
+        "WELL-00015",
+        "WELL-00023",
+        "WELL-00026"
+      ],
+      "num_recordings": 271,
+      "num_windows": 82220,
+      "class_distribution": {
+        "0": 23853,
+        "1": 534,
+        "2": 534,
+        "3": 12400,
+        "4": 41600,
+        "5": 267,
+        "7": 1602,
+        "8": 801,
+        "9": 629
+      }
+    }
+  },
+  "anti_leakage_checks": {
+    "well_wise_disjoint_splits": true,
+    "preprocessor_fit_on_train_only": true,
+    "causal_window_features_only": true,
+    "target_excluded_from_features": true
+  }
+}

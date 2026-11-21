@@ -1,0 +1,1289 @@
+{
+  "counts": {
+    "total_test_windows": 82220,
+    "correct_abnormal_detections": 845,
+    "false_alarms": 346,
+    "missed_events": 54833,
+    "low_confidence_under_60pct": 19370
+  },
+  "correct_detections": [
+    {
+      "well_id": "WELL-00013",
+      "recording_id": "2__WELL-00013_20170329010229",
+      "window_idx": 208,
+      "timestamp": "2017-03-29T03:15:39",
+      "actual_class_id": 2,
+      "actual_class": "Spurious Closure of DHSV",
+      "is_transient_truth": true,
+      "predicted_class_id": 2,
+      "predicted_class": "Spurious Closure of DHSV",
+      "confidence": 0.9841,
+      "abnormal_probability": 0.9955,
+      "risk_score": 99.8,
+      "contributing_sensors": [
+        {
+          "sensor": "T-TPT",
+          "net_shap": 1.86263,
+          "abs_shap": 1.86582,
+          "direction": "positive",
+          "primary_feature": "T-TPT__pct_change",
+          "primary_metric": "pct_change",
+          "primary_feature_shap": 1.48428
+        },
+        {
+          "sensor": "P-TPT",
+          "net_shap": 1.4486,
+          "abs_shap": 1.67306,
+          "direction": "positive",
+          "primary_feature": "P-TPT__pct_change",
+          "primary_metric": "pct_change",
+          "primary_feature_shap": 1.00276
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.42509,
+          "abs_shap": 0.42509,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.13805
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": 0.18952,
+          "abs_shap": 0.2039,
+          "direction": "positive",
+          "primary_feature": "T-PDG__abs_change",
+          "primary_metric": "abs_change",
+          "primary_feature_shap": 0.09603
+        }
+      ],
+      "explanation": "The current prediction of Spurious Closure of DHSV (98.4% confidence) is primarily influenced by supporting changes in T-TPT (pct_change behaviour, +1.863 model contribution) and P-TPT (pct_change behaviour, +1.449 model contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "9__WELL-00014_20160306070000",
+      "window_idx": 278,
+      "timestamp": "2016-03-06T12:26:10",
+      "actual_class_id": 9,
+      "actual_class": "Hydrate in Service Line",
+      "is_transient_truth": true,
+      "predicted_class_id": 9,
+      "predicted_class": "Hydrate in Service Line",
+      "confidence": 0.6093,
+      "abnormal_probability": 0.8112,
+      "risk_score": 89.6,
+      "contributing_sensors": [
+        {
+          "sensor": "QGL",
+          "net_shap": 1.37053,
+          "abs_shap": 1.37438,
+          "direction": "positive",
+          "primary_feature": "QGL__std",
+          "primary_metric": "std",
+          "primary_feature_shap": 0.49954
+        },
+        {
+          "sensor": "ABER-CKP",
+          "net_shap": -0.79316,
+          "abs_shap": 1.35685,
+          "direction": "negative",
+          "primary_feature": "ABER-CKP__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.70003
+        },
+        {
+          "sensor": "ESTADO-W2",
+          "net_shap": -0.42727,
+          "abs_shap": 0.42727,
+          "direction": "negative",
+          "primary_feature": "ESTADO-W2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.21076
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.36943,
+          "abs_shap": 0.36943,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": 0.08604
+        }
+      ],
+      "explanation": "The current prediction of Hydrate in Service Line (60.9% confidence) is primarily influenced by supporting changes in QGL (std behaviour, +1.371 model contribution) and P-JUS-CKGL (dev_from_baseline behaviour, +0.369 model contribution), partially offset by ABER-CKP (-0.793 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00006",
+      "recording_id": "7__WELL-00006_20180620152903",
+      "window_idx": 202,
+      "timestamp": "2018-06-20T20:09:03",
+      "actual_class_id": 7,
+      "actual_class": "Scaling in PCK",
+      "is_transient_truth": true,
+      "predicted_class_id": 7,
+      "predicted_class": "Scaling in PCK",
+      "confidence": 0.5975,
+      "abnormal_probability": 0.7491,
+      "risk_score": 86.2,
+      "contributing_sensors": [
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 1.95959,
+          "abs_shap": 1.97711,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__norm_dev",
+          "primary_metric": "norm_dev",
+          "primary_feature_shap": 0.62314
+        },
+        {
+          "sensor": "ESTADO-W1",
+          "net_shap": -1.06912,
+          "abs_shap": 1.06912,
+          "direction": "negative",
+          "primary_feature": "ESTADO-W1__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.58288
+        },
+        {
+          "sensor": "ESTADO-SDV-GL",
+          "net_shap": 0.86582,
+          "abs_shap": 0.86582,
+          "direction": "positive",
+          "primary_feature": "ESTADO-SDV-GL__median",
+          "primary_metric": "median",
+          "primary_feature_shap": 0.30265
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": 0.34616,
+          "abs_shap": 0.34616,
+          "direction": "positive",
+          "primary_feature": "T-PDG__std",
+          "primary_metric": "std",
+          "primary_feature_shap": 0.20993
+        }
+      ],
+      "explanation": "The current prediction of Scaling in PCK (59.8% confidence) is primarily influenced by supporting changes in P-JUS-CKGL (norm_dev behaviour, +1.960 model contribution) and ESTADO-SDV-GL (median behaviour, +0.866 model contribution), partially offset by ESTADO-W1 (-1.069 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00026",
+      "recording_id": "8__WELL-00026_20170608230000",
+      "window_idx": 391,
+      "timestamp": "2017-06-11T17:48:10",
+      "actual_class_id": 8,
+      "actual_class": "Hydrate in Production Line",
+      "is_transient_truth": true,
+      "predicted_class_id": 8,
+      "predicted_class": "Hydrate in Production Line",
+      "confidence": 0.5367,
+      "abnormal_probability": 0.6371,
+      "risk_score": 60.1,
+      "contributing_sensors": [
+        {
+          "sensor": "ABER-CKP",
+          "net_shap": 2.45889,
+          "abs_shap": 2.45889,
+          "direction": "positive",
+          "primary_feature": "ABER-CKP__first",
+          "primary_metric": "first",
+          "primary_feature_shap": 1.25506
+        },
+        {
+          "sensor": "QGL",
+          "net_shap": -1.17075,
+          "abs_shap": 1.56417,
+          "direction": "negative",
+          "primary_feature": "QGL__last",
+          "primary_metric": "last",
+          "primary_feature_shap": -0.72902
+        },
+        {
+          "sensor": "P-MON-CKP",
+          "net_shap": 0.04525,
+          "abs_shap": 0.2006,
+          "direction": "positive",
+          "primary_feature": "P-MON-CKP__first",
+          "primary_metric": "first",
+          "primary_feature_shap": 0.04851
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": 0.12449,
+          "abs_shap": 0.15551,
+          "direction": "positive",
+          "primary_feature": "T-TPT__var",
+          "primary_metric": "var",
+          "primary_feature_shap": 0.03695
+        }
+      ],
+      "explanation": "The current prediction of Hydrate in Production Line (53.7% confidence) is primarily influenced by supporting changes in ABER-CKP (first behaviour, +2.459 model contribution) and P-MON-CKP (first behaviour, +0.045 model contribution), partially offset by QGL (-1.171 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "9__WELL-00014_20170214190000",
+      "window_idx": 398,
+      "timestamp": "2017-02-15T00:59:50",
+      "actual_class_id": 9,
+      "actual_class": "Hydrate in Service Line",
+      "is_transient_truth": false,
+      "predicted_class_id": 9,
+      "predicted_class": "Hydrate in Service Line",
+      "confidence": 0.4216,
+      "abnormal_probability": 0.6629,
+      "risk_score": 81.5,
+      "contributing_sensors": [
+        {
+          "sensor": "QGL",
+          "net_shap": 1.22965,
+          "abs_shap": 1.22987,
+          "direction": "positive",
+          "primary_feature": "QGL__std",
+          "primary_metric": "std",
+          "primary_feature_shap": 0.44352
+        },
+        {
+          "sensor": "ABER-CKP",
+          "net_shap": -0.88611,
+          "abs_shap": 1.16615,
+          "direction": "negative",
+          "primary_feature": "ABER-CKP__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.63229
+        },
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.0277,
+          "abs_shap": 0.55815,
+          "direction": "positive",
+          "primary_feature": "P-PDG__step_variability",
+          "primary_metric": "step_variability",
+          "primary_feature_shap": -0.15578
+        },
+        {
+          "sensor": "ESTADO-W2",
+          "net_shap": -0.36066,
+          "abs_shap": 0.36066,
+          "direction": "negative",
+          "primary_feature": "ESTADO-W2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.18439
+        }
+      ],
+      "explanation": "The current prediction of Hydrate in Service Line (42.2% confidence) is primarily influenced by supporting changes in QGL (std behaviour, +1.230 model contribution) and P-PDG (step_variability behaviour, +0.028 model contribution), partially offset by ABER-CKP (-0.886 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "9__WELL-00014_20160304155906",
+      "window_idx": 286,
+      "timestamp": "2016-03-04T22:27:46",
+      "actual_class_id": 9,
+      "actual_class": "Hydrate in Service Line",
+      "is_transient_truth": true,
+      "predicted_class_id": 9,
+      "predicted_class": "Hydrate in Service Line",
+      "confidence": 0.3751,
+      "abnormal_probability": 0.6795,
+      "risk_score": 82.4,
+      "contributing_sensors": [
+        {
+          "sensor": "P-PDG",
+          "net_shap": 1.28758,
+          "abs_shap": 1.28758,
+          "direction": "positive",
+          "primary_feature": "P-PDG__last",
+          "primary_metric": "last",
+          "primary_feature_shap": 0.31501
+        },
+        {
+          "sensor": "ABER-CKP",
+          "net_shap": -0.94488,
+          "abs_shap": 0.96976,
+          "direction": "negative",
+          "primary_feature": "ABER-CKP__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.61047
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.88084,
+          "abs_shap": 0.8928,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.20951
+        },
+        {
+          "sensor": "QGL",
+          "net_shap": -0.41452,
+          "abs_shap": 0.42267,
+          "direction": "negative",
+          "primary_feature": "QGL__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.24026
+        }
+      ],
+      "explanation": "The current prediction of Hydrate in Service Line (37.5% confidence) is primarily influenced by supporting changes in P-PDG (last behaviour, +1.288 model contribution) and P-JUS-CKGL (min behaviour, +0.881 model contribution), partially offset by ABER-CKP (-0.945 opposing contribution)."
+    }
+  ],
+  "false_alarms": [
+    {
+      "well_id": "WELL-00015",
+      "recording_id": "5__WELL-00015_20170620122925",
+      "window_idx": 15,
+      "timestamp": "2017-06-20T16:20:15",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 5,
+      "predicted_class": "Rapid Productivity Loss",
+      "confidence": 0.6946,
+      "abnormal_probability": 0.7662,
+      "risk_score": 55.6,
+      "contributing_sensors": [
+        {
+          "sensor": "T-PDG",
+          "net_shap": 2.032,
+          "abs_shap": 2.06358,
+          "direction": "positive",
+          "primary_feature": "T-PDG__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": 1.61273
+        },
+        {
+          "sensor": "ESTADO-DHSV",
+          "net_shap": 0.96511,
+          "abs_shap": 0.96511,
+          "direction": "positive",
+          "primary_feature": "ESTADO-DHSV__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": 0.43902
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": -0.55026,
+          "abs_shap": 0.63846,
+          "direction": "negative",
+          "primary_feature": "P-ANULAR__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": -0.16632
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": -0.35017,
+          "abs_shap": 0.43642,
+          "direction": "negative",
+          "primary_feature": "P-JUS-CKGL__min",
+          "primary_metric": "min",
+          "primary_feature_shap": -0.14227
+        }
+      ],
+      "explanation": "The current prediction of Rapid Productivity Loss (69.5% confidence) is primarily influenced by supporting changes in T-PDG (dev_from_baseline behaviour, +2.032 model contribution) and ESTADO-DHSV (mean behaviour, +0.965 model contribution), partially offset by P-ANULAR (-0.550 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "9__WELL-00014_20170214190000",
+      "window_idx": 123,
+      "timestamp": "2017-02-15T00:14:00",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 9,
+      "predicted_class": "Hydrate in Service Line",
+      "confidence": 0.5812,
+      "abnormal_probability": 0.7877,
+      "risk_score": 86.5,
+      "contributing_sensors": [
+        {
+          "sensor": "P-PDG",
+          "net_shap": 1.81796,
+          "abs_shap": 1.83618,
+          "direction": "positive",
+          "primary_feature": "P-PDG__max",
+          "primary_metric": "max",
+          "primary_feature_shap": 0.8265
+        },
+        {
+          "sensor": "ABER-CKP",
+          "net_shap": -0.92236,
+          "abs_shap": 1.23632,
+          "direction": "negative",
+          "primary_feature": "ABER-CKP__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.72531
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.6804,
+          "abs_shap": 0.68045,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__first",
+          "primary_metric": "first",
+          "primary_feature_shap": 0.1826
+        },
+        {
+          "sensor": "QGL",
+          "net_shap": -0.53768,
+          "abs_shap": 0.55648,
+          "direction": "negative",
+          "primary_feature": "QGL__std",
+          "primary_metric": "std",
+          "primary_feature_shap": -0.26607
+        }
+      ],
+      "explanation": "The current prediction of Hydrate in Service Line (58.1% confidence) is primarily influenced by supporting changes in P-PDG (max behaviour, +1.818 model contribution) and P-JUS-CKGL (first behaviour, +0.680 model contribution), partially offset by ABER-CKP (-0.922 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00015",
+      "recording_id": "9__WELL-00015_20190922060029",
+      "window_idx": 68,
+      "timestamp": "2019-09-22T07:12:49",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 5,
+      "predicted_class": "Rapid Productivity Loss",
+      "confidence": 0.5633,
+      "abnormal_probability": 0.6717,
+      "risk_score": 72.7,
+      "contributing_sensors": [
+        {
+          "sensor": "T-PDG",
+          "net_shap": 1.9056,
+          "abs_shap": 1.93671,
+          "direction": "positive",
+          "primary_feature": "T-PDG__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": 1.56335
+        },
+        {
+          "sensor": "ESTADO-DHSV",
+          "net_shap": 0.9314,
+          "abs_shap": 0.9314,
+          "direction": "positive",
+          "primary_feature": "ESTADO-DHSV__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": 0.42585
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": -0.41948,
+          "abs_shap": 0.53042,
+          "direction": "negative",
+          "primary_feature": "P-ANULAR__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": -0.24737
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": -0.04562,
+          "abs_shap": 0.3505,
+          "direction": "negative",
+          "primary_feature": "P-JUS-CKGL__max",
+          "primary_metric": "max",
+          "primary_feature_shap": 0.05846
+        }
+      ],
+      "explanation": "The current prediction of Rapid Productivity Loss (56.3% confidence) is primarily influenced by supporting changes in T-PDG (dev_from_baseline behaviour, +1.906 model contribution) and ESTADO-DHSV (mean behaviour, +0.931 model contribution), partially offset by P-ANULAR (-0.419 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00006",
+      "recording_id": "0__WELL-00006_20170816110000",
+      "window_idx": 158,
+      "timestamp": "2017-08-16T12:27:20",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 4,
+      "predicted_class": "Flow Instability",
+      "confidence": 0.553,
+      "abnormal_probability": 0.6235,
+      "risk_score": 44.2,
+      "contributing_sensors": [
+        {
+          "sensor": "ESTADO-M2",
+          "net_shap": 0.66661,
+          "abs_shap": 0.66661,
+          "direction": "positive",
+          "primary_feature": "ESTADO-M2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": 0.39114
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.44003,
+          "abs_shap": 0.44672,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.17734
+        },
+        {
+          "sensor": "QGL",
+          "net_shap": -0.06852,
+          "abs_shap": 0.3493,
+          "direction": "negative",
+          "primary_feature": "QGL__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.15545
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": -0.17494,
+          "abs_shap": 0.21193,
+          "direction": "negative",
+          "primary_feature": "T-JUS-CKP__var",
+          "primary_metric": "var",
+          "primary_feature_shap": -0.05374
+        }
+      ],
+      "explanation": "The current prediction of Flow Instability (55.3% confidence) is primarily influenced by supporting changes in ESTADO-M2 (mean behaviour, +0.667 model contribution) and P-JUS-CKGL (range behaviour, +0.440 model contribution), partially offset by QGL (-0.069 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00006",
+      "recording_id": "0__WELL-00006_20170207120228",
+      "window_idx": 155,
+      "timestamp": "2017-02-07T13:29:18",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 4,
+      "predicted_class": "Flow Instability",
+      "confidence": 0.5463,
+      "abnormal_probability": 0.6235,
+      "risk_score": 53.8,
+      "contributing_sensors": [
+        {
+          "sensor": "ESTADO-M2",
+          "net_shap": 0.66348,
+          "abs_shap": 0.66348,
+          "direction": "positive",
+          "primary_feature": "ESTADO-M2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": 0.38863
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.39443,
+          "abs_shap": 0.3946,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.15014
+        },
+        {
+          "sensor": "QGL",
+          "net_shap": -0.07444,
+          "abs_shap": 0.33419,
+          "direction": "negative",
+          "primary_feature": "QGL__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.15291
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": -0.25993,
+          "abs_shap": 0.3043,
+          "direction": "negative",
+          "primary_feature": "T-JUS-CKP__var",
+          "primary_metric": "var",
+          "primary_feature_shap": -0.07186
+        }
+      ],
+      "explanation": "The current prediction of Flow Instability (54.6% confidence) is primarily influenced by supporting changes in ESTADO-M2 (mean behaviour, +0.663 model contribution) and P-JUS-CKGL (range behaviour, +0.394 model contribution), partially offset by QGL (-0.074 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00006",
+      "recording_id": "7__WELL-00006_20180620152903",
+      "window_idx": 78,
+      "timestamp": "2018-06-20T19:48:23",
+      "actual_class_id": 0,
+      "actual_class": "Normal Operation",
+      "is_transient_truth": false,
+      "predicted_class_id": 7,
+      "predicted_class": "Scaling in PCK",
+      "confidence": 0.535,
+      "abnormal_probability": 0.7284,
+      "risk_score": 85.1,
+      "contributing_sensors": [
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 1.87121,
+          "abs_shap": 1.90388,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__norm_dev",
+          "primary_metric": "norm_dev",
+          "primary_feature_shap": 0.6199
+        },
+        {
+          "sensor": "ESTADO-W1",
+          "net_shap": -0.90086,
+          "abs_shap": 0.90086,
+          "direction": "negative",
+          "primary_feature": "ESTADO-W1__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.48992
+        },
+        {
+          "sensor": "ESTADO-SDV-GL",
+          "net_shap": 0.85706,
+          "abs_shap": 0.85706,
+          "direction": "positive",
+          "primary_feature": "ESTADO-SDV-GL__median",
+          "primary_metric": "median",
+          "primary_feature_shap": 0.30267
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": -0.19365,
+          "abs_shap": 0.42271,
+          "direction": "negative",
+          "primary_feature": "T-TPT__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.13719
+        }
+      ],
+      "explanation": "The current prediction of Scaling in PCK (53.5% confidence) is primarily influenced by supporting changes in P-JUS-CKGL (norm_dev behaviour, +1.871 model contribution) and ESTADO-SDV-GL (median behaviour, +0.857 model contribution), partially offset by ESTADO-W1 (-0.901 opposing contribution)."
+    }
+  ],
+  "missed_events": [
+    {
+      "well_id": "WELL-00023",
+      "recording_id": "7__WELL-00023_20180826212652",
+      "window_idx": 277,
+      "timestamp": "2018-08-27T07:35:02",
+      "actual_class_id": 7,
+      "actual_class": "Scaling in PCK",
+      "is_transient_truth": true,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.9817,
+      "abnormal_probability": 0.0183,
+      "risk_score": 7.5,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": 1.23698,
+          "abs_shap": 1.24644,
+          "direction": "positive",
+          "primary_feature": "P-TPT__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.29828
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": 0.60632,
+          "abs_shap": 0.60637,
+          "direction": "positive",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": 0.20695
+        },
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.20785,
+          "abs_shap": 0.33952,
+          "direction": "positive",
+          "primary_feature": "P-PDG__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.08942
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": 0.29073,
+          "abs_shap": 0.29347,
+          "direction": "positive",
+          "primary_feature": "P-ANULAR__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.07824
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (98.2% confidence) is primarily influenced by supporting changes in P-TPT (range behaviour, +1.237 model contribution) and T-PDG (missing_frac behaviour, +0.606 model contribution)."
+    },
+    {
+      "well_id": "WELL-00006",
+      "recording_id": "1__WELL-00006_20170731170930",
+      "window_idx": 135,
+      "timestamp": "2017-08-01T09:32:50",
+      "actual_class_id": 1,
+      "actual_class": "Abrupt Increase of BSW",
+      "is_transient_truth": true,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.9469,
+      "abnormal_probability": 0.0531,
+      "risk_score": 6.7,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": 0.75376,
+          "abs_shap": 0.77079,
+          "direction": "positive",
+          "primary_feature": "P-TPT__step_variability",
+          "primary_metric": "step_variability",
+          "primary_feature_shap": 0.23158
+        },
+        {
+          "sensor": "ESTADO-M2",
+          "net_shap": 0.44632,
+          "abs_shap": 0.45898,
+          "direction": "positive",
+          "primary_feature": "ESTADO-M2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": 0.28434
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.39594,
+          "abs_shap": 0.39597,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__std",
+          "primary_metric": "std",
+          "primary_feature_shap": 0.0939
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": 0.33537,
+          "abs_shap": 0.33914,
+          "direction": "positive",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": 0.1199
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (94.7% confidence) is primarily influenced by supporting changes in P-TPT (step_variability behaviour, +0.754 model contribution) and ESTADO-M2 (mean behaviour, +0.446 model contribution)."
+    },
+    {
+      "well_id": "WELL-00010",
+      "recording_id": "4__WELL-00010_20180426090042",
+      "window_idx": 235,
+      "timestamp": "2018-04-26T10:40:52",
+      "actual_class_id": 4,
+      "actual_class": "Flow Instability",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.9455,
+      "abnormal_probability": 0.0545,
+      "risk_score": 9.2,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": 0.63996,
+          "abs_shap": 0.68303,
+          "direction": "positive",
+          "primary_feature": "P-TPT__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.14367
+        },
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.6223,
+          "abs_shap": 0.6467,
+          "direction": "positive",
+          "primary_feature": "P-PDG__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.17917
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.25946,
+          "abs_shap": 0.28145,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.11509
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": 0.26579,
+          "abs_shap": 0.26581,
+          "direction": "positive",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": 0.08505
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (94.5% confidence) is primarily influenced by supporting changes in P-TPT (range behaviour, +0.640 model contribution) and P-PDG (min behaviour, +0.622 model contribution), partially offset by T-PDG (-0.259 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00010",
+      "recording_id": "4__WELL-00010_20180422230029",
+      "window_idx": 18,
+      "timestamp": "2018-04-23T00:04:29",
+      "actual_class_id": 4,
+      "actual_class": "Flow Instability",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.9449,
+      "abnormal_probability": 0.0551,
+      "risk_score": 7.0,
+      "contributing_sensors": [
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.62153,
+          "abs_shap": 0.64549,
+          "direction": "positive",
+          "primary_feature": "P-PDG__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.17917
+        },
+        {
+          "sensor": "P-TPT",
+          "net_shap": 0.59423,
+          "abs_shap": 0.6373,
+          "direction": "positive",
+          "primary_feature": "P-TPT__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.14318
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.26499,
+          "abs_shap": 0.28415,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.11585
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": 0.27245,
+          "abs_shap": 0.27247,
+          "direction": "positive",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": 0.09091
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (94.5% confidence) is primarily influenced by supporting changes in P-PDG (min behaviour, +0.622 model contribution) and P-TPT (range behaviour, +0.594 model contribution), partially offset by T-PDG (-0.265 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00010",
+      "recording_id": "4__WELL-00010_20180426190107",
+      "window_idx": 309,
+      "timestamp": "2018-04-26T20:53:37",
+      "actual_class_id": 4,
+      "actual_class": "Flow Instability",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.9449,
+      "abnormal_probability": 0.0551,
+      "risk_score": 8.4,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": 0.61407,
+          "abs_shap": 0.65714,
+          "direction": "positive",
+          "primary_feature": "P-TPT__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.15106
+        },
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.62323,
+          "abs_shap": 0.64763,
+          "direction": "positive",
+          "primary_feature": "P-PDG__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.17917
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.28483,
+          "abs_shap": 0.30172,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.11509
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": 0.26954,
+          "abs_shap": 0.26956,
+          "direction": "positive",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": 0.0902
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (94.5% confidence) is primarily influenced by supporting changes in P-TPT (range behaviour, +0.614 model contribution) and P-PDG (min behaviour, +0.623 model contribution), partially offset by T-PDG (-0.285 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00010",
+      "recording_id": "4__WELL-00010_20180426030033",
+      "window_idx": 370,
+      "timestamp": "2018-04-26T05:03:13",
+      "actual_class_id": 4,
+      "actual_class": "Flow Instability",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.944,
+      "abnormal_probability": 0.056,
+      "risk_score": 5.7,
+      "contributing_sensors": [
+        {
+          "sensor": "P-PDG",
+          "net_shap": 0.6233,
+          "abs_shap": 0.6477,
+          "direction": "positive",
+          "primary_feature": "P-PDG__min",
+          "primary_metric": "min",
+          "primary_feature_shap": 0.17917
+        },
+        {
+          "sensor": "P-TPT",
+          "net_shap": 0.59547,
+          "abs_shap": 0.63854,
+          "direction": "positive",
+          "primary_feature": "P-TPT__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.14176
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.29615,
+          "abs_shap": 0.31997,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.11509
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": 0.26694,
+          "abs_shap": 0.26695,
+          "direction": "positive",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": 0.08821
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (94.4% confidence) is primarily influenced by supporting changes in P-PDG (min behaviour, +0.623 model contribution) and P-TPT (range behaviour, +0.595 model contribution), partially offset by T-PDG (-0.296 opposing contribution)."
+    }
+  ],
+  "low_confidence_predictions": [
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20170926110103",
+      "window_idx": 299,
+      "timestamp": "2017-09-26T12:51:53",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.1811,
+      "abnormal_probability": 0.8189,
+      "risk_score": 90.0,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -1.59259,
+          "abs_shap": 1.61713,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.55067
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": 0.14503,
+          "abs_shap": 0.2788,
+          "direction": "positive",
+          "primary_feature": "T-TPT__max",
+          "primary_metric": "max",
+          "primary_feature_shap": 0.04826
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": -0.25697,
+          "abs_shap": 0.26235,
+          "direction": "negative",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": -0.10438
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.21318,
+          "abs_shap": 0.25882,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.06746
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (18.1% confidence) is primarily influenced by supporting changes in T-TPT (max behaviour, +0.145 model contribution), partially offset by P-TPT (-1.593 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20170925150218",
+      "window_idx": 232,
+      "timestamp": "2017-09-25T16:41:58",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.1904,
+      "abnormal_probability": 0.8096,
+      "risk_score": 89.5,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -1.50801,
+          "abs_shap": 1.5311,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.54293
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": -0.14691,
+          "abs_shap": 0.38541,
+          "direction": "negative",
+          "primary_feature": "P-ANULAR__max",
+          "primary_metric": "max",
+          "primary_feature_shap": -0.18467
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": 0.22195,
+          "abs_shap": 0.36976,
+          "direction": "positive",
+          "primary_feature": "T-TPT__last",
+          "primary_metric": "last",
+          "primary_feature_shap": 0.08586
+        },
+        {
+          "sensor": "ESTADO-M2",
+          "net_shap": -0.23511,
+          "abs_shap": 0.23603,
+          "direction": "negative",
+          "primary_feature": "ESTADO-M2__mean",
+          "primary_metric": "mean",
+          "primary_feature_shap": -0.16579
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (19.0% confidence) is primarily influenced by supporting changes in T-TPT (last behaviour, +0.222 model contribution), partially offset by P-TPT (-1.508 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20170922150249",
+      "window_idx": 225,
+      "timestamp": "2017-09-22T16:41:19",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.1984,
+      "abnormal_probability": 0.8016,
+      "risk_score": 89.1,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -1.30656,
+          "abs_shap": 1.34592,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.46264
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": -0.37586,
+          "abs_shap": 0.41203,
+          "direction": "negative",
+          "primary_feature": "T-TPT__norm_dev",
+          "primary_metric": "norm_dev",
+          "primary_feature_shap": -0.17013
+        },
+        {
+          "sensor": "P-JUS-CKGL",
+          "net_shap": 0.24091,
+          "abs_shap": 0.38272,
+          "direction": "positive",
+          "primary_feature": "P-JUS-CKGL__median",
+          "primary_metric": "median",
+          "primary_feature_shap": 0.10016
+        },
+        {
+          "sensor": "P-MON-CKP",
+          "net_shap": 0.21963,
+          "abs_shap": 0.25018,
+          "direction": "positive",
+          "primary_feature": "P-MON-CKP__range",
+          "primary_metric": "range",
+          "primary_feature_shap": 0.07677
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (19.8% confidence) is primarily influenced by supporting changes in P-JUS-CKGL (median behaviour, +0.241 model contribution) and P-MON-CKP (range behaviour, +0.220 model contribution), partially offset by P-TPT (-1.307 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20170925200042",
+      "window_idx": 162,
+      "timestamp": "2017-09-25T21:28:42",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.2031,
+      "abnormal_probability": 0.7969,
+      "risk_score": 88.8,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -1.38222,
+          "abs_shap": 1.40381,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.50845
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": -0.1588,
+          "abs_shap": 0.36513,
+          "direction": "negative",
+          "primary_feature": "P-ANULAR__max",
+          "primary_metric": "max",
+          "primary_feature_shap": -0.17998
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": 0.22881,
+          "abs_shap": 0.34159,
+          "direction": "positive",
+          "primary_feature": "T-TPT__last",
+          "primary_metric": "last",
+          "primary_feature_shap": 0.0859
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": -0.26056,
+          "abs_shap": 0.26343,
+          "direction": "negative",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": -0.12097
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (20.3% confidence) is primarily influenced by supporting changes in T-TPT (last behaviour, +0.229 model contribution), partially offset by P-TPT (-1.382 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20171028170038",
+      "window_idx": 204,
+      "timestamp": "2017-10-28T18:35:38",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.2134,
+      "abnormal_probability": 0.7866,
+      "risk_score": 88.3,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -0.95111,
+          "abs_shap": 1.11189,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.41087
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.57507,
+          "abs_shap": 0.5756,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.13696
+        },
+        {
+          "sensor": "T-JUS-CKP",
+          "net_shap": -0.42264,
+          "abs_shap": 0.42361,
+          "direction": "negative",
+          "primary_feature": "T-JUS-CKP__dev_persistence",
+          "primary_metric": "dev_persistence",
+          "primary_feature_shap": -0.18014
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": 0.2026,
+          "abs_shap": 0.26884,
+          "direction": "positive",
+          "primary_feature": "P-ANULAR__last",
+          "primary_metric": "last",
+          "primary_feature_shap": 0.08549
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (21.3% confidence) is primarily influenced by supporting changes in P-ANULAR (last behaviour, +0.203 model contribution), partially offset by P-TPT (-0.951 opposing contribution)."
+    },
+    {
+      "well_id": "WELL-00014",
+      "recording_id": "3__WELL-00014_20170921190114",
+      "window_idx": 234,
+      "timestamp": "2017-09-21T20:41:14",
+      "actual_class_id": 3,
+      "actual_class": "Severe Slugging",
+      "is_transient_truth": false,
+      "predicted_class_id": 0,
+      "predicted_class": "Normal Operation",
+      "confidence": 0.2151,
+      "abnormal_probability": 0.7849,
+      "risk_score": 88.2,
+      "contributing_sensors": [
+        {
+          "sensor": "P-TPT",
+          "net_shap": -1.44196,
+          "abs_shap": 1.47117,
+          "direction": "negative",
+          "primary_feature": "P-TPT__dev_from_baseline",
+          "primary_metric": "dev_from_baseline",
+          "primary_feature_shap": -0.49999
+        },
+        {
+          "sensor": "P-ANULAR",
+          "net_shap": -0.13361,
+          "abs_shap": 0.34525,
+          "direction": "negative",
+          "primary_feature": "P-ANULAR__max",
+          "primary_metric": "max",
+          "primary_feature_shap": -0.16555
+        },
+        {
+          "sensor": "T-TPT",
+          "net_shap": 0.23738,
+          "abs_shap": 0.34102,
+          "direction": "positive",
+          "primary_feature": "T-TPT__last",
+          "primary_metric": "last",
+          "primary_feature_shap": 0.08581
+        },
+        {
+          "sensor": "T-PDG",
+          "net_shap": -0.25009,
+          "abs_shap": 0.29121,
+          "direction": "negative",
+          "primary_feature": "T-PDG__missing_frac",
+          "primary_metric": "missing_frac",
+          "primary_feature_shap": -0.07448
+        }
+      ],
+      "explanation": "The current prediction of Normal Operation (21.5% confidence) is primarily influenced by supporting changes in T-TPT (last behaviour, +0.237 model contribution), partially offset by P-TPT (-1.442 opposing contribution)."
+    }
+  ]
+}
