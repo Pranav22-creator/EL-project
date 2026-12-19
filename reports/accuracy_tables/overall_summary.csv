@@ -1,0 +1,16 @@
+Metric,Old_v2_0_0_Single_XGBoost,New_v2_1_0_Hierarchical,Change
+Algorithm,Single XGBoost Classifier (v2.0.0),Two-Stage Hierarchical LightGBM + XGBoost,Upgraded architecture
+Unseen 10-Class Accuracy (%),28.05,61.30,+33.25 pts
+Unseen Weighted F1 (%),17.74,63.80,+46.06 pts
+Unseen Macro F1 (%),10.18,16.14,+5.96 pts
+Unseen Macro Precision (%),N/A,16.85,-
+Unseen Macro Recall (%),N/A,21.55,-
+Abnormal Detection Recall (%),42.55,82.22,+39.67 pts
+Missed-Event Rate FNR (%),57.45,17.78,-39.67 pts
+Normal False-Alarm Rate FPR (%),3.50,14.74,+11.24 pts
+Binary Abnormal ROC-AUC,0.9051,0.8872,-0.0179
+Binary Abnormal PR-AUC,0.9511,0.9271,-0.0240
+Early-Warning Recordings Detected,139 / 197 (70.6%),162 / 197 (82.2%),+23 caught
+Early Detections w/ Measurable Lead Time,4,7 (median 34.55 min),+3 early
+5-Fold Cross-Well Accuracy (%),38.72,36.38,-2.34 pts
+5-Fold Cross-Well Macro F1 (%),19.75,22.33,+2.58 pts

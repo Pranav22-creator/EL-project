@@ -1,0 +1,11 @@
+Actual_Class,C0_Normal_Operation,C1_Abrupt_Increase_of,C2_Spurious_Closure_o,C3_Severe_Slugging,C4_Flow_Instability,C5_Rapid_Productivity,C6_Quick_Restriction_,C7_Scaling_in_PCK,C8_Hydrate_in_Product,C9_Hydrate_in_Service,Row_Total
+C0 - Normal Operation,18600,0,1,0,2275,1,0,288,147,503,21815
+C1 - Abrupt Increase of BSW,398,0,0,0,2,0,0,0,0,0,400
+C2 - Spurious Closure of DHSV,32,0,0,0,0,0,0,0,13,155,200
+C3 - Severe Slugging,3145,0,0,0,14,258,0,0,431,5452,9300
+C4 - Flow Instability,4899,0,0,0,29103,0,0,2962,425,6711,44100
+C5 - Rapid Productivity Loss,280,0,2,0,0,21,0,6,359,111,779
+C6 - Quick Restriction in PCK,64,0,0,0,1,0,0,183,0,0,248
+C7 - Scaling in PCK,382,0,0,0,10,0,0,8,0,0,400
+C8 - Hydrate in Production Line,595,0,0,0,0,0,0,0,0,5,600
+C9 - Hydrate in Service Line,301,0,0,0,0,0,0,0,0,444,745

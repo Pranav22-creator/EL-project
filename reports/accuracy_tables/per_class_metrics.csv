@@ -1,0 +1,11 @@
+Class_ID,Event_Name,Support_Windows,Precision,Recall,F1_Score,ROC_AUC,PR_AUC
+C0,Normal Operation,21815,0.6482,0.8526,0.7365,0.8872,0.8244
+C1,Abrupt Increase of BSW,400,0.0000,0.0000,0.0000,0.1262,0.0028
+C2,Spurious Closure of DHSV,200,0.0000,0.0000,0.0000,0.9453,0.0239
+C3,Severe Slugging,9300,0.0000,0.0000,0.0000,0.6169,0.1357
+C4,Flow Instability,44100,0.9267,0.6599,0.7709,0.7922,0.8285
+C5,Rapid Productivity Loss,779,0.0750,0.0270,0.0397,0.8016,0.0516
+C6,Quick Restriction in PCK,248,0.0000,0.0000,0.0000,0.3557,0.0022
+C7,Scaling in PCK,400,0.0023,0.0200,0.0042,0.4770,0.0044
+C8,Hydrate in Production Line,600,0.0000,0.0000,0.0000,0.8117,0.0185
+C9,Hydrate in Service Line,745,0.0332,0.5960,0.0629,0.8422,0.0469

@@ -1,0 +1,16 @@
+Metric,Value
+Total Unseen Recordings Evaluated,329
+Abnormal Event Recordings,197
+Normal-Only Recordings,132
+Detected Early (Before Steady-State Onset),7
+Detected Late,0
+Detected (No Eligible Pre-Event Baseline/Onset),155
+Total Abnormal Recordings Detected,162
+Missed Abnormal Recordings,35
+Normal-Only False Critical Warnings,14
+Normal-Only Recording False-Alarm Rate (%),10.61
+Measurable Lead-Time Count (n),7
+Lead-Time Mean (minutes),33.45
+Lead-Time Median (minutes),34.55
+Lead-Time Min (seconds),188.0
+Lead-Time Max (seconds),3725.0
