@@ -1,7 +1,7 @@
 # Evaluation Report — Explainable Oil-Well Early-Warning System
 
-**Generated (UTC):** `2026-12-19T05:12:15.468854+00:00`  
-**ML Algorithm:** Single `XGBoost Classifier` (Extreme Gradient Boosting)  
+**Generated (UTC):** `2026-12-19T09:59:43.850995+00:00`  
+**ML Algorithm:** `Two-Stage Hierarchical LightGBM + XGBoost`  
 **Disclaimer:** `Model-Derived Research Indicator - Not an Industrial Safety Threshold.`
 
 ## 1. Dataset Summary
@@ -13,35 +13,35 @@
 - **Unseen Test Set:** 6 completely unseen wells · 78,587 windows
 
 ## 2. Unseen Test Well Performance
-- **Accuracy:** 29.06%
-- **Precision (Macro):** 19.67%
-- **Recall (Macro):** 14.09%
-- **Macro F1-Score:** 10.97% | **Weighted F1-Score:** 19.64%
-- **False-Alarm Rate (Normal flagged as Abnormal):** 3.48%
-- **Missed-Event Rate (Abnormal flagged as Normal):** 57.02%
+- **Accuracy:** 61.30%
+- **Precision (Macro):** 16.85%
+- **Recall (Macro):** 21.55%
+- **Macro F1-Score:** 16.14% | **Weighted F1-Score:** 63.80%
+- **False-Alarm Rate (Normal flagged as Abnormal):** 14.74%
+- **Missed-Event Rate (Abnormal flagged as Normal):** 17.78%
 
 ## 3. Cross-Well Validation (5-Fold Across All 40 Real Wells)
-- **Cross-Well Accuracy:** 38.72%
-- **Cross-Well Macro F1:** 19.75% | **Weighted F1:** 28.76%
-- **Cross-Well False-Alarm Rate:** 19.40%
+- **Cross-Well Accuracy:** 36.38%
+- **Cross-Well Macro F1:** 22.33% | **Weighted F1:** 33.85%
+- **Cross-Well False-Alarm Rate:** 28.45%
 
 ## 4. Early-Warning & Detection Lead-Time Results (Unseen Test Recordings)
 - **Abnormal Event Recordings Tested:** 197 (Normal-only recordings: 132)
-- **Detected Early (Before Steady-State Onset):** 4
-- **Detected (Late or No Steady-State Onset Label):** 135
-- **Missed Events:** 58
-- **False Critical Warnings on Normal Recordings:** 5 / 132 (3.8%)
-- **Measurable Early Lead Time (n=4):** Mean = `39.82 min`, Median = `36.92 min`, Min/Max = `1532.0s` / `3595.0s`
+- **Detected Early (Before Steady-State Onset):** 7
+- **Detected (Late or No Steady-State Onset Label):** 155
+- **Missed Events:** 35
+- **False Critical Warnings on Normal Recordings:** 14 / 132 (10.6%)
+- **Measurable Early Lead Time (n=7):** Mean = `33.45 min`, Median = `34.55 min`, Min/Max = `188.0s` / `3725.0s`
 
 ## 5. Most Influential Sensors (Global SHAP)
 | Rank | Sensor | Group | Share of Influence (%) |
 |---:|---|---|---:|
-| 1 | Gas-Lift Valve Pressure (P-JUS-CKGL) | Pressure | 16.6% |
-| 2 | Tubing Pressure (P-TPT) | Pressure | 14.4% |
-| 3 | Tubing Temperature (T-TPT) | Temperature | 11.8% |
-| 4 | Gas-Lift Flow Rate (QGL) | Flow | 11.0% |
-| 5 | Annulus Pressure (P-ANULAR) | Pressure | 9.8% |
-| 6 | Bottomhole Temperature (T-PDG) | Temperature | 8.9% |
+| 1 | Gas-Lift Valve Pressure (P-JUS-CKGL) | Pressure | 16.5% |
+| 2 | Tubing Temperature (T-TPT) | Temperature | 15.6% |
+| 3 | Tubing Pressure (P-TPT) | Pressure | 11.8% |
+| 4 | Choke Downstream Temperature (T-JUS-CKP) | Temperature | 9.8% |
+| 5 | Choke Upstream Pressure (P-MON-CKP) | Pressure | 9.8% |
+| 6 | Annulus Pressure (P-ANULAR) | Pressure | 9.7% |
 
 ## 6. Key Limitations
 - Real offshore wells differ in baseline pressure, temperature, and installed sensors, making unseen-well generalization inherently harder than testing on the same well.

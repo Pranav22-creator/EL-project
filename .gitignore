@@ -21,6 +21,7 @@ frontend/.vite/
 frontend/*.tsbuildinfo
 
 # OS & editor artifacts
+catboost_info/
 .DS_Store
 Thumbs.db
 *.log

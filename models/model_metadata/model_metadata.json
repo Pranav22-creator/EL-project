@@ -1,6 +1,6 @@
 {
-  "trained_at_utc": "2026-12-19T05:12:15.468854+00:00",
-  "algorithm": "XGBoost Classifier (Single Primary ML Model)",
+  "trained_at_utc": "2026-12-19T09:59:43.850995+00:00",
+  "algorithm": "Two-Stage Hierarchical LightGBM + XGBoost",
   "dataset_version": "2.0.0",
   "num_wells": 40,
   "train_wells": [
@@ -49,8 +49,8 @@
   ],
   "num_sensors": 11,
   "num_features": 66,
-  "test_accuracy": 0.2906,
-  "test_macro_f1": 0.1097,
-  "cross_well_accuracy": 0.3872,
-  "cross_well_macro_f1": 0.1975
+  "test_accuracy": 0.613,
+  "test_macro_f1": 0.1614,
+  "cross_well_accuracy": 0.3638,
+  "cross_well_macro_f1": 0.2233
 }

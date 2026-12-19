@@ -1,0 +1,30 @@
+{
+  "algorithm": "Two-Stage Hierarchical LightGBM + XGBoost",
+  "num_classes": 10,
+  "normal_col": 0,
+  "warning_threshold": 0.45,
+  "abn_classes": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "single_abn_class": null,
+  "n_sensors": 11,
+  "features_per_sensor": 6,
+  "hyperparameters": {
+    "s1_dropout_copies": 1,
+    "s2_dropout_copies": 2,
+    "s2_weight_power": 0.3,
+    "s2_weight_cap": 15.0,
+    "n_estimators_lgb": 220,
+    "n_estimators_xgb": 200,
+    "warning_threshold": 0.45,
+    "random_seed": 42
+  }
+}

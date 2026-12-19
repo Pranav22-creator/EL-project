@@ -35,6 +35,7 @@ class MonitoringService:
 
     def __init__(self, config_path: str | None = None):
         self.config = load_config(config_path)
+        self.raw_dir = resolve_path(self.config["dataset"]["raw_dir"])
         self.processed_dir = resolve_path(self.config["dataset"]["processed_dir"])
         self.metrics_dir = resolve_path(self.config["paths"]["metrics_dir"])
         self.engine: Optional[OilWellInferenceEngine] = None
@@ -92,11 +93,16 @@ class MonitoringService:
 
     def health(self) -> Dict[str, Any]:
         ready = self.engine is not None
+        alg = (
+            getattr(self.engine.model, "algorithm_name", "Two-Stage Hierarchical LightGBM + XGBoost")
+            if ready and self.engine is not None
+            else "Two-Stage Hierarchical LightGBM + XGBoost"
+        )
         return {
             "status": "ok" if ready else "degraded",
             "model_loaded": ready,
             "startup_error": self.startup_error,
-            "algorithm": "XGBoost Classifier",
+            "algorithm": alg,
             "dataset_name": self.config["dataset"]["name"],
             "dataset_version": self.config["dataset"]["version"],
             "num_wells": len(self.wells_list),
@@ -126,15 +132,30 @@ class MonitoringService:
         )
         return [{k: v for k, v in r.items() if k != "file_path"} for r in recs]
 
+    def _resolve_file_path(self, rec: Dict[str, Any]) -> str:
+        rel_path = rec.get("relative_path", "")
+        if rel_path:
+            candidate = self.raw_dir / rel_path
+            if candidate.exists():
+                return str(candidate)
+        orig_path = rec.get("file_path", "")
+        if orig_path and Path(orig_path).exists():
+            return orig_path
+        raise FileNotFoundError(
+            f"Raw 3W parquet file not found locally ({rel_path or orig_path}). "
+            "Run `python run_pipeline.py` to download 3W Dataset 2.0.0 into data/raw/."
+        )
+
     def replay(self, recording_id: str) -> Dict[str, Any]:
         engine = self._require_engine()
         rec = self.recordings_by_id.get(recording_id)
         if not rec:
             raise KeyError(f"Recording '{recording_id}' not found.")
+        file_path = self._resolve_file_path(rec)
         data = engine.replay_recording(
             recording_id=rec["recording_id"],
             well_id=rec["well_id"],
-            file_path=rec["file_path"],
+            file_path=file_path,
             split_name=rec.get("split", "other"),
         )
         return {k: v for k, v in data.items() if k != "_X_proc"}
@@ -144,11 +165,12 @@ class MonitoringService:
         rec = self.recordings_by_id.get(recording_id)
         if not rec:
             raise KeyError(f"Recording '{recording_id}' not found.")
+        file_path = self._resolve_file_path(rec)
         return engine.explain_replay_window(
             recording_id=rec["recording_id"],
             window_idx=window_idx,
             well_id=rec["well_id"],
-            file_path=rec["file_path"],
+            file_path=file_path,
             split_name=rec.get("split", "other"),
         )
 

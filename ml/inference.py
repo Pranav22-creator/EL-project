@@ -43,6 +43,7 @@ from ml.dataset import (
 )
 from ml.explain import SimpleShapExplainer
 from ml.features import extract_simple_features
+from ml.hierarchical_model import HierarchicalOilWellModel, predict_from_probs
 from ml.warning_and_risk import evaluate_early_warning_and_risk
 
 logger = logging.getLogger("ml.inference")
@@ -53,16 +54,22 @@ class OilWellInferenceEngine:
 
     def __init__(self, config: Dict[str, Any] | None = None):
         self.config = config or load_config()
-        model_path = resolve_path(self.config["paths"]["xgboost_model_dir"]) / "final_model.json"
+        model_dir = resolve_path(self.config["paths"]["xgboost_model_dir"])
+        hier_meta_path = model_dir / "hierarchical_meta.json"
+        legacy_model_path = model_dir / "final_model.json"
         prep_dir = resolve_path(self.config["paths"]["preprocessing_dir"])
 
-        if not model_path.exists():
+        if hier_meta_path.exists():
+            self.model: Any = HierarchicalOilWellModel.load(model_dir)
+        elif legacy_model_path.exists():
+            legacy = xgb.XGBClassifier()
+            legacy.load_model(str(legacy_model_path))
+            self.model = legacy
+        else:
             raise FileNotFoundError(
-                f"Trained XGBoost model not found at {model_path}. Run `python run_pipeline.py` first."
+                f"Trained model not found in {model_dir}. Run `python run_pipeline.py` first."
             )
 
-        self.model = xgb.XGBClassifier()
-        self.model.load_model(str(model_path))
         self.label_encoder = joblib.load(prep_dir / "label_encoder.joblib")
         with (prep_dir / "feature_config.json").open("r", encoding="utf-8") as f:
             self.feature_config = json.load(f)
@@ -87,6 +94,7 @@ class OilWellInferenceEngine:
             feature_names=self.feature_names,
             feature_to_sensor=self.feature_to_sensor,
             sensor_meta=self.sensor_meta,
+            normal_col=self.normal_col,
         )
 
         self._max_cache = int(self.config.get("replay", {}).get("max_cached_recordings", 8))
@@ -140,7 +148,8 @@ class OilWellInferenceEngine:
         X_proc, dev_scores = extract_simple_features(sensor_mat, self.selected_sensors, slices)
 
         probs = self.model.predict_proba(X_proc)
-        pred_enc = np.argmax(probs, axis=1)
+        warn_thresh = float(self.config["early_warning"].get("warning_threshold", 0.45))
+        pred_enc = predict_from_probs(probs, normal_col=self.normal_col, warning_threshold=warn_thresh)
         ts_list = [pd.Timestamp(df_clean["timestamp"].iloc[e - 1]).isoformat() for _, e in slices]
 
         ew = evaluate_early_warning_and_risk(

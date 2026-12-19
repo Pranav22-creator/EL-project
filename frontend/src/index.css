@@ -2,27 +2,214 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 3 Curated Control-Room Color Palettes (switchable live from the header) */
+:root,
+html[data-palette='amber'] {
+  --bg-canvas: #09090b;
+  --bg-header: rgba(12, 10, 9, 0.84);
+  --bg-panel-solid: #12100e;
+  --bg-card-top: rgba(24, 21, 18, 0.86);
+  --bg-card-bot: rgba(12, 11, 10, 0.84);
+  --bg-subcard: rgba(15, 13, 11, 0.78);
+  --accent: #f59e0b;
+  --accent-bright: #fbbf24;
+  --accent-secondary: #10b981;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-glow: rgba(245, 158, 11, 0.42);
+  --border-panel: rgba(245, 158, 11, 0.18);
+  --border-card: rgba(251, 191, 36, 0.14);
+  --border-card-hover: rgba(251, 191, 36, 0.42);
+  --spotlight-main: rgba(245, 158, 11, 0.18);
+  --dock-bg: rgba(14, 12, 10, 0.88);
+  --scroll-thumb: rgba(245, 158, 11, 0.28);
+  --scroll-thumb-hover: rgba(251, 191, 36, 0.5);
+}
+
+html[data-palette='violet'] {
+  --bg-canvas: #080612;
+  --bg-header: rgba(11, 7, 22, 0.84);
+  --bg-panel-solid: #110c21;
+  --bg-card-top: rgba(24, 17, 46, 0.86);
+  --bg-card-bot: rgba(11, 8, 22, 0.84);
+  --bg-subcard: rgba(15, 10, 29, 0.78);
+  --accent: #a855f7;
+  --accent-bright: #e879f9;
+  --accent-secondary: #22d3ee;
+  --accent-soft: rgba(168, 85, 247, 0.18);
+  --accent-glow: rgba(168, 85, 247, 0.45);
+  --border-panel: rgba(168, 85, 247, 0.2);
+  --border-card: rgba(192, 132, 252, 0.15);
+  --border-card-hover: rgba(232, 121, 249, 0.44);
+  --spotlight-main: rgba(168, 85, 247, 0.2);
+  --dock-bg: rgba(13, 8, 27, 0.88);
+  --scroll-thumb: rgba(168, 85, 247, 0.3);
+  --scroll-thumb-hover: rgba(232, 121, 249, 0.5);
+}
+
+html[data-palette='emerald'] {
+  --bg-canvas: #040d0c;
+  --bg-header: rgba(5, 16, 15, 0.84);
+  --bg-panel-solid: #081917;
+  --bg-card-top: rgba(10, 31, 28, 0.86);
+  --bg-card-bot: rgba(5, 16, 15, 0.84);
+  --bg-subcard: rgba(6, 20, 18, 0.78);
+  --accent: #10b981;
+  --accent-bright: #34d399;
+  --accent-secondary: #84cc16;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --accent-glow: rgba(16, 185, 129, 0.44);
+  --border-panel: rgba(16, 185, 129, 0.2);
+  --border-card: rgba(52, 211, 153, 0.14);
+  --border-card-hover: rgba(52, 211, 153, 0.44);
+  --spotlight-main: rgba(16, 185, 129, 0.2);
+  --dock-bg: rgba(6, 18, 17, 0.88);
+  --scroll-thumb: rgba(16, 185, 129, 0.28);
+  --scroll-thumb-hover: rgba(52, 211, 153, 0.5);
+}
+
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    background-color: #0b1120;
-    color: #e2e8f0;
+    background-color: var(--bg-canvas);
+    color: #f4f4f5;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" on, "lnum" on;
+    overflow-x: hidden;
+    transition: background-color 0.45s ease;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: #ffffff;
   }
 }
 
-/* Clean custom scrollbars for industrial monitoring layout */
+@layer components {
+  .theme-header {
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .glass-panel {
+    background: linear-gradient(145deg, var(--bg-card-top), var(--bg-card-bot));
+    border: 1px solid var(--border-panel);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .telemetry-grid-card {
+    background: var(--bg-subcard);
+    border: 1px solid var(--border-card);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .theme-spotlight-card {
+    background: linear-gradient(155deg, var(--bg-card-top), var(--bg-card-bot));
+    border: 1px solid var(--border-card);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .theme-spotlight-card:hover {
+    border-color: var(--border-card-hover);
+  }
+
+  .theme-accent-text {
+    color: var(--accent-bright);
+  }
+
+  .theme-accent-pill {
+    background: var(--accent-soft);
+    border: 1px solid var(--border-card-hover);
+    color: var(--accent-bright);
+  }
+
+  .theme-dock-shell {
+    background: var(--dock-bg);
+    border: 1px solid var(--border-panel);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+}
+
+/* Precision range slider matching active palette */
+input[type='range'].telemetry-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].telemetry-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type='range'].telemetry-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: var(--accent-bright);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 16px var(--accent-glow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type='range'].telemetry-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+input[type='range'].telemetry-slider::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: var(--accent-bright);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+.shiny-text {
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+  background: var(--scroll-thumb);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--scroll-thumb-hover);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora-drift,
+  .animate-aurora-drift-alt,
+  .animate-gradient,
+  .animate-shine,
+  .animate-star-movement-bottom,
+  .animate-star-movement-top {
+    animation: none !important;
+  }
+}

@@ -115,6 +115,8 @@ def explain(
         return get_service().explain(recording_id, window_idx)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=f"Dataset recording file missing on disk: {exc}")
     except IndexError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:

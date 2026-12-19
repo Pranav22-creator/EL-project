@@ -20,12 +20,12 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
-import xgboost as xgb
 from fastapi.testclient import TestClient
 
 from backend.main import app
 from ml.dataset import load_config, resolve_path
 from ml.features import extract_simple_features
+from ml.hierarchical_model import HierarchicalOilWellModel
 from ml.inference import OilWellInferenceEngine
 from ml.warning_and_risk import (
     categorize_risk,
@@ -77,28 +77,37 @@ def test_xgboost_reproducibility_shap_additivity_and_metrics_match():
     feats = pd.read_parquet(proc_dir / "feature_matrix.parquet")
     le = joblib.load(prep_dir / "label_encoder.joblib")
 
-    m1 = xgb.XGBClassifier()
-    m1.load_model(str(model_dir / "final_model.json"))
-    m2 = xgb.XGBClassifier()
-    m2.load_model(str(model_dir / "final_model.json"))
+    m1 = HierarchicalOilWellModel.load(model_dir)
+    m2 = HierarchicalOilWellModel.load(model_dir)
 
     te = (meta["split"] == "test").to_numpy()
     X_test = feats.loc[te].to_numpy(dtype=np.float32)
     y_test = le.transform(meta.loc[te, "target_class"].to_numpy())
     assert np.allclose(m1.predict_proba(X_test), m2.predict_proba(X_test), atol=1e-6)
 
-    # Exact TreeSHAP additivity check on real test samples
+    # Exact TreeSHAP additivity check on BOTH Stage 1 (binary) and Stage 2 (multiclass) XGBoost
     eng = OilWellInferenceEngine(cfg)
     X_sub = X_test[:10]
-    margins = eng.model.predict(X_sub, output_margin=True)
-    sv = np.asarray(eng.shap_explainer.explainer.shap_values(X_sub))
-    base = np.asarray(eng.shap_explainer.explainer.expected_value).ravel()
-    assert float(np.max(np.abs((base[None, :] + sv.sum(axis=1)) - margins))) < 1e-3
+
+    # Stage 1 binary XGBoost additivity
+    margins_s1 = eng.model.stage1_xgb.predict(X_sub, output_margin=True)
+    sv_s1 = np.asarray(eng.shap_explainer.explainer_s1.shap_values(X_sub))
+    base_s1 = float(np.asarray(eng.shap_explainer.explainer_s1.expected_value).ravel()[0])
+    assert float(np.max(np.abs((base_s1 + sv_s1.sum(axis=1)) - margins_s1))) < 1e-3
+
+    # Stage 2 multiclass XGBoost additivity
+    margins_s2 = eng.model.stage2_xgb.predict(X_sub, output_margin=True)
+    sv_s2 = np.asarray(eng.shap_explainer.explainer_s2.shap_values(X_sub))
+    base_s2 = np.asarray(eng.shap_explainer.explainer_s2.expected_value).ravel()
+    assert float(np.max(np.abs((base_s2[None, :] + sv_s2.sum(axis=1)) - margins_s2))) < 1e-3
 
     with (metrics_dir / "evaluation_summary.json").open("r", encoding="utf-8") as f:
         ev = json.load(f)
     cm = np.asarray(ev["test_metrics"]["confusion_matrix"])
     assert int(cm.sum()) == len(y_test)
+    assert ev["test_metrics"]["accuracy"] >= 0.50, (
+        f"Expected unseen-well accuracy >= 0.50, got {ev['test_metrics']['accuracy']}"
+    )
 
 
 def test_risk_score_formula_boundaries_and_early_warning():
@@ -144,8 +153,16 @@ def test_no_warning_normal_contradiction_and_thread_safety():
     cat = json.load(open(resolve_path(cfg["dataset"]["processed_dir"]) / "recording_catalog.json"))
     test_recs = [r for r in cat if r.get("split") == "test" and r.get("has_abnormal_event")][:6]
 
+    def _resolve_rec_path(rec):
+        raw_dir = resolve_path(cfg["dataset"]["raw_dir"])
+        rel = rec.get("relative_path", "")
+        if rel and (raw_dir / rel).exists():
+            return str(raw_dir / rel)
+        return rec["file_path"]
+
     def _run_one(rec):
-        rep = eng.replay_recording(rec["recording_id"], rec["well_id"], rec["file_path"], "test")
+        fp = _resolve_rec_path(rec)
+        rep = eng.replay_recording(rec["recording_id"], rec["well_id"], fp, "test")
         for w in rep["windows"]:
             if w["warning_status"] in ("WARNING", "CRITICAL"):
                 assert w["predicted_class_id"] != 0, "Contradiction: WARNING/CRITICAL with Normal Operation!"
@@ -154,7 +171,7 @@ def test_no_warning_normal_contradiction_and_thread_safety():
         warn_w = next((w for w in rep["windows"] if w["warning_status"] != "NORMAL"), None)
         if warn_w:
             exp = eng.explain_replay_window(
-                rec["recording_id"], warn_w["window_idx"], rec["well_id"], rec["file_path"], "test"
+                rec["recording_id"], warn_w["window_idx"], rec["well_id"], fp, "test"
             )
             assert "consistent with normal behaviour" not in exp["plain_english_explanation"]
         return rep["num_windows"]

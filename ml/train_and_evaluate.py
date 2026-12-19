@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
+import lightgbm as lgb
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -45,10 +46,12 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
+    roc_auc_score,
 )
 from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import LabelEncoder
@@ -60,10 +63,12 @@ from ml.dataset import (
     ensure_dirs,
     load_config,
     read_and_clean_recording,
+    resolve_path,
     slice_time_windows,
 )
 from ml.explain import SimpleShapExplainer
 from ml.features import extract_simple_features, get_feature_names_and_map
+from ml.hierarchical_model import HierarchicalOilWellModel, predict_from_probs
 from ml.warning_and_risk import evaluate_early_warning_and_risk
 
 logger = logging.getLogger("ml.train_and_evaluate")
@@ -233,15 +238,105 @@ def build_xgb_model(config: Dict[str, Any], num_classes: int, seed_offset: int =
     )
 
 
+def _load_aux_sim_drawn_abnormal_windows(
+    config: Dict[str, Any],
+    selected_sensors: List[str],
+    le: LabelEncoder,
+) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+    """
+    Load 3W v2.0.0 SIMULATED_* and DRAWN_* abnormal windows STRICTLY for Stage-2 training.
+    These files are NEVER placed into recording_catalog.json, window_metadata.parquet,
+    unseen test holdout evaluation, or cross-well test folds.
+    """
+    ds_cfg = config["dataset"]
+    if not ds_cfg.get("include_aux_sim_drawn_for_training", False):
+        return None, None
+
+    raw_root = resolve_path(ds_cfg["raw_dir"]) / "3w_dataset_2.0.0"
+    if not raw_root.exists():
+        raw_root = resolve_path(ds_cfg["raw_dir"])
+
+    max_sim = int(ds_cfg.get("aux_sim_drawn_max_per_class", 30))
+    max_win = int(ds_cfg.get("aux_sim_drawn_max_windows", 100))
+    w_cfg = config["windowing"]
+    valid_orig = {int(c) for c in le.classes_ if int(c) != 0}
+    orig_to_enc = {int(c): int(i) for i, c in enumerate(le.classes_)}
+
+    aux_files: List[Path] = []
+    for cls_id in sorted(valid_orig):
+        cdir = raw_root / str(cls_id)
+        if not cdir.exists():
+            continue
+        aux_files.extend(sorted(cdir.glob("SIMULATED_*.parquet"))[:max_sim])
+        aux_files.extend(sorted(cdir.glob("DRAWN_*.parquet")))
+
+    if not aux_files:
+        return None, None
+
+    def _proc_one(fp: Path) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+        try:
+            df, _ = read_and_clean_recording(
+                fp,
+                selected_sensors=selected_sensors,
+                ffill_limit=int(w_cfg.get("ffill_limit", 60)),
+            )
+            if len(df) == 0:
+                return None
+            slices, _ = slice_time_windows(
+                df,
+                window_seconds=float(w_cfg["window_size_seconds"]),
+                step_seconds=float(w_cfg["step_size_seconds"]),
+                max_windows=max_win,
+                for_replay=True,
+            )
+            if not slices:
+                return None
+            mat = df[selected_sensors].to_numpy(dtype=np.float64, copy=False)
+            X_r, _ = extract_simple_features(mat, selected_sensors, slices)
+            raw_lbls = df["raw_label"].to_numpy(dtype=np.int32)
+            y_orig = np.array(
+                [(int(raw_lbls[e - 1]) - 100) if int(raw_lbls[e - 1]) >= 100 else int(raw_lbls[e - 1]) for _, e in slices],
+                dtype=np.int32,
+            )
+            keep = np.isin(y_orig, list(valid_orig))
+            if not np.any(keep):
+                return None
+            y_enc = np.array([orig_to_enc[int(c)] for c in y_orig[keep]], dtype=np.int32)
+            return X_r[keep], y_enc
+        except Exception:
+            return None
+
+    X_parts, y_parts = [], []
+    n_workers = max(1, min(4, os.cpu_count() or 4))
+    with ThreadPoolExecutor(max_workers=n_workers) as pool:
+        for res in pool.map(_proc_one, aux_files):
+            if res is not None:
+                X_parts.append(res[0])
+                y_parts.append(res[1])
+
+    if not X_parts:
+        return None, None
+
+    X_aux = np.vstack(X_parts).astype(np.float32)
+    y_aux = np.concatenate(y_parts).astype(np.int32)
+    logger.info(
+        "Loaded %d auxiliary SIMULATED+DRAWN abnormal windows from %d files (Stage-2 training only).",
+        len(X_aux),
+        len(aux_files),
+    )
+    return X_aux, y_aux
+
+
 def compute_metrics(
     y_true: np.ndarray,
     probs: np.ndarray,
     le: LabelEncoder,
     class_names: Dict[int, str],
     normal_col: int,
+    warning_threshold: float = 0.45,
 ) -> Dict[str, Any]:
     """Compute genuine classification metrics and confusion matrix from real predictions."""
-    y_pred = np.argmax(probs, axis=1)
+    y_pred = predict_from_probs(probs, normal_col=normal_col, warning_threshold=warning_threshold)
     all_labels = list(range(len(le.classes_)))
     present = sorted(np.unique(y_true).tolist())
 
@@ -252,6 +347,14 @@ def compute_metrics(
     fp = int(np.sum((abn_true == 0) & (abn_pred == 1)))
     fn = int(np.sum((abn_true == 1) & (abn_pred == 0)))
     tp = int(np.sum((abn_true == 1) & (abn_pred == 1)))
+
+    p_abn = 1.0 - np.asarray(probs[:, normal_col], dtype=np.float64)
+    if len(np.unique(abn_true)) == 2:
+        bin_roc = round(float(roc_auc_score(abn_true, p_abn)), 4)
+        bin_pr = round(float(average_precision_score(abn_true, p_abn)), 4)
+    else:
+        bin_roc = None
+        bin_pr = None
 
     per_class = []
     for idx in all_labels:
@@ -276,6 +379,8 @@ def compute_metrics(
         "recall": round(float(recall_score(y_true, y_pred, labels=present, average="macro", zero_division=0)), 4),
         "macro_f1": round(float(f1_score(y_true, y_pred, labels=present, average="macro", zero_division=0)), 4),
         "weighted_f1": round(float(f1_score(y_true, y_pred, labels=present, average="weighted", zero_division=0)), 4),
+        "binary_roc_auc": bin_roc,
+        "binary_pr_auc": bin_pr,
         "false_alarm_rate": round(fp / max(1, fp + tn), 4),
         "missed_event_rate": round(fn / max(1, fn + tp), 4),
         "abnormal_detection_recall": round(tp / max(1, tp + fn), 4),
@@ -316,7 +421,7 @@ def _save_simple_figures(
     ax.set_yticklabels(lbls, fontsize=8)
     ax.set_xlabel("Predicted Event")
     ax.set_ylabel("Actual Event")
-    ax.set_title("XGBoost Confusion Matrix (Unseen Test Wells)")
+    ax.set_title("Two-Stage Hierarchical LightGBM + XGBoost Confusion Matrix (Unseen Wells)")
     for r in range(cm.shape[0]):
         for c in range(cm.shape[1]):
             ax.text(c, r, str(cm[r, c]), ha="center", va="center", color="white" if cm_norm[r, c] > 0.5 else "black", fontsize=8)
@@ -370,7 +475,7 @@ def _write_simple_report(summary: Dict[str, Any], report_path: Path) -> None:
         "# Evaluation Report — Explainable Oil-Well Early-Warning System",
         "",
         f"**Generated (UTC):** `{summary['evaluated_at_utc']}`  ",
-        "**ML Algorithm:** Single `XGBoost Classifier` (Extreme Gradient Boosting)  ",
+        f"**ML Algorithm:** `{summary['model']['algorithm']}`  ",
         f"**Disclaimer:** `{summary['severity_disclaimer']}`",
         "",
         "## 1. Dataset Summary",
@@ -511,22 +616,40 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
     test_meta = full_meta.loc[te_mask].reset_index(drop=True)
     test_devs = dev_all[te_mask]
 
-    # 4. Train ONE clean XGBoost Classifier
+    # 4. Train Two-Stage Hierarchical LightGBM + XGBoost Ensemble
+    m_cfg = config.get("model", {})
+    warn_thresh = float(m_cfg.get("warning_threshold", config["early_warning"].get("warning_threshold", 0.45)))
+    aux_weight = float(config["dataset"].get("aux_sim_drawn_weight", 0.25))
+    X_aux, y_aux = _load_aux_sim_drawn_abnormal_windows(config, selected_sensors, le)
+
     logger.info(
-        "Step 3/5: Training single XGBoost Classifier on %d train windows (%d wells); testing on %d unseen windows (%d wells)...",
+        "Step 3/5: Training Two-Stage Hierarchical LightGBM + XGBoost on %d train windows (%d wells)%s; testing on %d unseen windows (%d wells)...",
         len(X_train),
         len(train_wells),
+        f" + {len(X_aux)} aux SIM/DRAWN Stage-2 windows" if X_aux is not None else "",
         len(X_test),
         len(test_wells),
     )
     t_tr = time.perf_counter()
-    model = build_xgb_model(config, num_classes)
-    w_tr = _class_weights(y_train) if config["xgboost"].get("use_class_weights", True) else None
-    model.fit(X_train, y_train, sample_weight=w_tr, verbose=False)
+    model = HierarchicalOilWellModel(
+        num_classes=num_classes,
+        normal_col=normal_col,
+        warning_threshold=warn_thresh,
+        random_seed=int(config["project"]["random_seed"]),
+        s1_dropout_copies=int(m_cfg.get("s1_dropout_copies", 1)),
+        s2_dropout_copies=int(m_cfg.get("s2_dropout_copies", 2)),
+        s2_weight_power=float(m_cfg.get("s2_weight_power", 0.30)),
+        s2_weight_cap=float(m_cfg.get("s2_weight_cap", 15.0)),
+        n_estimators_lgb=int(m_cfg.get("n_estimators_lgb", 220)),
+        n_estimators_xgb=int(m_cfg.get("n_estimators_xgb", 200)),
+        n_sensors=len(selected_sensors),
+        features_per_sensor=6,
+    )
+    model.fit(X_train, y_train, X_aux_abn=X_aux, y_aux_abn=y_aux, aux_weight=aux_weight)
     train_sec = round(time.perf_counter() - t_tr, 2)
 
-    # Save trained XGBoost model, label encoder, and feature config
-    model.save_model(str(dirs["model_dir"] / "final_model.json"))
+    # Save trained Two-Stage Hierarchical model, label encoder, and feature config
+    model.save(dirs["model_dir"])
     joblib.dump(le, dirs["prep_dir"] / "label_encoder.joblib")
     feature_config = {
         "selected_sensors": selected_sensors,
@@ -557,7 +680,9 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
     # 5. Evaluate on Unseen Test Wells + Early-Warning + Global SHAP + 5-Fold Cross-Well Validation
     logger.info("Step 4/5: Evaluating on unseen test wells, early-warning lead time, and SHAP...")
     test_probs = model.predict_proba(X_test)
-    test_metrics = compute_metrics(y_test, test_probs, le, class_names, normal_col)
+    test_metrics = compute_metrics(
+        y_test, test_probs, le, class_names, normal_col, warning_threshold=warn_thresh
+    )
 
     # Early-warning evaluation across unseen test recordings
     rec_timing_map = {r["recording_id"]: r for r in recording_catalog}
@@ -616,14 +741,16 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
     }
 
     # Global SHAP on unseen test windows
-    shap_explainer = SimpleShapExplainer(model, feature_names, feature_to_sensor, sensor_meta)
+    shap_explainer = SimpleShapExplainer(
+        model, feature_names, feature_to_sensor, sensor_meta, normal_col=normal_col
+    )
     global_shap = shap_explainer.compute_global_importance(
         X_test,
         max_samples=int(config["explainability"].get("global_shap_samples", 1200)),
         seed=int(config["project"]["random_seed"]),
     )
 
-    # 5-Fold Cross-Well Validation across all distinct oil wells
+    # 5-Fold Cross-Well Validation across all distinct REAL oil wells
     logger.info("Step 5/5: Running 5-fold Cross-Well Validation across all %d real wells...", full_meta["well_id"].nunique())
     n_folds = min(int(config["splitting"].get("cross_well_folds", 5)), int(full_meta["well_id"].nunique()))
     gkf = GroupKFold(n_splits=n_folds)
@@ -631,24 +758,27 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
     fold_results = []
 
     for f_idx, (tr_i, te_i) in enumerate(gkf.split(X_all, y_all, full_meta["well_id"].to_numpy())):
-        y_ftr = y_all[tr_i]
-        present_c = np.unique(y_ftr)
-        if len(present_c) == num_classes:
-            fm = build_xgb_model(config, num_classes, seed_offset=f_idx + 1)
-            fm.fit(X_all[tr_i], y_ftr, sample_weight=_class_weights(y_ftr), verbose=False)
-            fp = fm.predict_proba(X_all[te_i])
-        else:
-            lmap = {int(c): i for i, c in enumerate(present_c)}
-            y_loc = np.array([lmap[int(c)] for c in y_ftr], dtype=np.int32)
-            fm = build_xgb_model(config, len(present_c), seed_offset=f_idx + 1)
-            fm.fit(X_all[tr_i], y_loc, sample_weight=_class_weights(y_loc), verbose=False)
-            lp = fm.predict_proba(X_all[te_i])
-            fp = np.zeros((len(te_i), num_classes), dtype=np.float64)
-            for li, orig_c in enumerate(present_c):
-                fp[:, int(orig_c)] = lp[:, li]
+        fm = HierarchicalOilWellModel(
+            num_classes=num_classes,
+            normal_col=normal_col,
+            warning_threshold=warn_thresh,
+            random_seed=int(config["project"]["random_seed"]) + f_idx + 1,
+            s1_dropout_copies=int(m_cfg.get("s1_dropout_copies", 1)),
+            s2_dropout_copies=1,  # keep 5-fold CV fast on laptop while preserving NaN robustness
+            s2_weight_power=float(m_cfg.get("s2_weight_power", 0.30)),
+            s2_weight_cap=float(m_cfg.get("s2_weight_cap", 15.0)),
+            n_estimators_lgb=int(m_cfg.get("n_estimators_lgb", 220)),
+            n_estimators_xgb=int(m_cfg.get("n_estimators_xgb", 200)),
+            n_sensors=len(selected_sensors),
+            features_per_sensor=6,
+        )
+        fm.fit(X_all[tr_i], y_all[tr_i], X_aux_abn=X_aux, y_aux_abn=y_aux, aux_weight=aux_weight)
+        fp = fm.predict_proba(X_all[te_i])
 
         oof_probs[te_i] = fp
-        f_met = compute_metrics(y_all[te_i], fp, le, class_names, normal_col)
+        f_met = compute_metrics(
+            y_all[te_i], fp, le, class_names, normal_col, warning_threshold=warn_thresh
+        )
         fold_results.append(
             {
                 "fold": f_idx + 1,
@@ -661,12 +791,14 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
             }
         )
 
-    oof_overall = compute_metrics(y_all, oof_probs, le, class_names, normal_col)
+    oof_overall = compute_metrics(
+        y_all, oof_probs, le, class_names, normal_col, warning_threshold=warn_thresh
+    )
     per_well = []
     for wid, grp in full_meta.groupby("well_id"):
         w_i = grp.index.to_numpy()
         yw_t = y_all[w_i]
-        yw_p = np.argmax(oof_probs[w_i], axis=1)
+        yw_p = predict_from_probs(oof_probs[w_i], normal_col=normal_col, warning_threshold=warn_thresh)
         pres = sorted(np.unique(yw_t).tolist())
         per_well.append(
             {
@@ -693,10 +825,12 @@ def run_training_and_evaluation(config: Dict[str, Any] | None = None) -> Dict[st
     summary = {
         "evaluated_at_utc": datetime.now(timezone.utc).isoformat(),
         "model": {
-            "algorithm": "XGBoost Classifier (Single Primary ML Model)",
+            "algorithm": model.algorithm_name,
             "xgboost_version": xgb.__version__,
+            "lightgbm_version": lgb.__version__,
             "training_seconds": train_sec,
-            "hyperparameters": config["xgboost"],
+            "aux_sim_drawn_windows": int(len(X_aux)) if X_aux is not None else 0,
+            "hyperparameters": model.get_hyperparameters(),
         },
         "dataset": {
             "name": config["dataset"]["name"],

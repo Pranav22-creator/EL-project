@@ -1,21 +1,6 @@
 {
   "dataset_name": "3W Dataset",
   "dataset_version": "2.0.0",
-  "article_title": "3W Dataset 2.0.0",
-  "license": "CC BY 4.0",
-  "source_uci_url": "https://archive.ics.uci.edu/dataset/540/3w+dataset",
-  "source_github_url": "https://github.com/petrobras/3W",
   "figshare_doi": "https://doi.org/10.6084/m9.figshare.29205836",
-  "figshare_api_url": "https://api.figshare.com/v2/articles/29205836",
-  "download_url": "https://ndownloader.figshare.com/files/55019255",
-  "archive_name": "3w_dataset_2.0.0.zip",
-  "archive_size_bytes": 1794819830,
-  "remote_md5": "2c23b87b60c5d19ed9cf9559efa6ffa7",
-  "acquisition_mode": "automatic_figshare_download",
-  "downloaded_at_utc": "2026-11-21T15:12:15.930640+00:00",
-  "raw_dir": "C:\\Users\\prana\\OneDrive\\Documents\\Documents\\College\\SUBJECTS\\SEM 5\\ML\\EL 1\\data\\raw",
-  "extracted_dir": "C:\\Users\\prana\\OneDrive\\Documents\\Documents\\College\\SUBJECTS\\SEM 5\\ML\\EL 1\\data\\raw\\3w_dataset_2.0.0",
-  "extract_real_only": false,
-  "total_data_files": 2228,
-  "file_format": "parquet"
+  "downloaded_at_utc": "2026-12-19T08:54:10.327371+00:00"
 }

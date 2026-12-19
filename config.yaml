@@ -6,7 +6,7 @@
 
 project:
   name: "Explainable Oil-Well Early Detection & Severity Assessment"
-  version: "2.0.0"
+  version: "2.1.0"
   random_seed: 42
 
 dataset:
@@ -18,9 +18,15 @@ dataset:
   figshare_article_id: "29205836"
   raw_dir: "data/raw"
   processed_dir: "data/processed"
-  # Use only real offshore well recordings (WELL-*), never synthetic/simulated files
+  # Use only real offshore well recordings (WELL-*) for primary catalog & unseen test evaluation
   include_real_only: true
-  # Map developing transient labels (101-109) to their event type (1-9) so XGBoost learns early signs
+  # Augment Stage-2 fault-type TRAINING ONLY with 3W v2.0.0 physics-simulated & hand-drawn rare faults
+  # (NEVER added to recording_catalog.json, unseen test wells, or cross-well test folds)
+  include_aux_sim_drawn_for_training: true
+  aux_sim_drawn_max_per_class: 30
+  aux_sim_drawn_max_windows: 100
+  aux_sim_drawn_weight: 0.25
+  # Map developing transient labels (101-109) to their event type (1-9) so the model learns early signs
   map_transient_to_event_class: true
 
   # 11 core physical oil-well sensors grouped by physical meaning (Pressure, Temperature, Flow, Valve)
@@ -103,7 +109,20 @@ splitting:
   # 5-fold cross-well validation across all distinct wells
   cross_well_folds: 5
 
-# Single primary ML algorithm: XGBoost Classifier
+# Primary ML Architecture: Two-Stage Hierarchical LightGBM + XGBoost Ensemble
+#   Stage 1: Binary abnormal detector (real training wells only + NaN sensor-dropout)
+#   Stage 2: Abnormal fault-type classifier (abnormal windows + aux sim/drawn + NaN sensor-dropout)
+model:
+  algorithm: "Two-Stage Hierarchical LightGBM + XGBoost"
+  s1_dropout_copies: 1
+  s2_dropout_copies: 2
+  s2_weight_power: 0.30
+  s2_weight_cap: 15.0
+  n_estimators_lgb: 220
+  n_estimators_xgb: 200
+  warning_threshold: 0.45
+
+# Legacy single XGBoost parameters (kept for backward config compatibility)
 xgboost:
   n_estimators: 120
   max_depth: 5
