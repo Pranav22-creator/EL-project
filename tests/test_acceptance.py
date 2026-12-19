@@ -1,20 +1,21 @@
 """
-Automated Final Acceptance Test Suite (Requirement 39).
+Comprehensive Component, Regression, and End-to-End Acceptance Test Suite.
 
-Verifies end-to-end:
-  - DATA: raw files intact, processed data exists, timestamps & classes valid
-  - PREPROCESSING: zero well overlap (no train/val/test leakage), preprocessor trained on train only, no target column in features
-  - MODEL: XGBoost saved, reloads cleanly, predictions are deterministic & reproducible
-  - VALIDATION: confusion matrix sums match test sample count, cross-well & early-warning metrics genuine
-  - EXPLAINABILITY: local TreeSHAP works and maps engineered features back to original sensors
-  - RISK: score is reproducible, strictly in [0, 100], includes model-derived disclaimer
-  - API: FastAPI health, wells, recordings, real dataset replay, local SHAP, validation, model comparison, error analysis
+Verifies:
+  1. Zero well leakage between Training Wells and Unseen Test Wells + 6 features/sensor.
+  2. Late-online sensor causal baseline extraction (no silent zero-out).
+  3. Saved XGBoost model reload determinism + confusion matrix consistency.
+  4. Transparent 0-100 Risk Score formula, continuous boundary brackets, and disclaimer.
+  5. 3-state Early-Warning state machine + direct-jump first_warning_time tracking.
+  6. TreeSHAP additivity + zero WARNING/CRITICAL vs Normal Operation contradictions.
+  7. Thread-safe concurrent replay & SHAP caching.
+  8. Full FastAPI REST endpoints + 404/400/422 input validation error handling.
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
 
 import joblib
 import numpy as np
@@ -23,43 +24,49 @@ import xgboost as xgb
 from fastapi.testclient import TestClient
 
 from backend.main import app
-from ml.config_loader import load_config, resolve_path
-from ml.severity import compute_risk_score
+from ml.dataset import load_config, resolve_path
+from ml.features import extract_simple_features
+from ml.inference import OilWellInferenceEngine
+from ml.warning_and_risk import (
+    categorize_risk,
+    compute_simple_risk_score,
+    evaluate_early_warning_and_risk,
+)
 
 
-def test_data_and_zero_leakage():
+def test_zero_well_leakage_and_simple_features():
     cfg = load_config()
-    raw_dir = resolve_path(cfg["dataset"]["raw_dir"])
     proc_dir = resolve_path(cfg["dataset"]["processed_dir"])
     prep_dir = resolve_path(cfg["paths"]["preprocessing_dir"])
-
-    assert (raw_dir / "acquisition_metadata.json").exists(), "Missing acquisition metadata"
-    assert (proc_dir / "dataset_inspection.json").exists(), "Missing dataset inspection"
-    assert (proc_dir / "window_metadata.parquet").exists(), "Missing window metadata"
-    assert (proc_dir / "feature_matrix.parquet").exists(), "Missing feature matrix"
 
     meta = pd.read_parquet(proc_dir / "window_metadata.parquet")
     feats = pd.read_parquet(proc_dir / "feature_matrix.parquet")
     assert len(meta) == len(feats) and len(meta) > 0
 
-    # Strict well-wise disjoint splits (zero cross-well leakage)
     train_wells = set(meta.loc[meta["split"] == "train", "well_id"])
-    val_wells = set(meta.loc[meta["split"] == "val", "well_id"])
     test_wells = set(meta.loc[meta["split"] == "test", "well_id"])
-    assert train_wells.isdisjoint(val_wells), "Leakage between train and val wells!"
-    assert train_wells.isdisjoint(test_wells), "Leakage between train and test wells!"
-    assert val_wells.isdisjoint(test_wells), "Leakage between val and test wells!"
+    assert len(train_wells) > 0 and len(test_wells) > 0
+    assert train_wells.isdisjoint(test_wells), "Leakage: well appears in both train and test!"
 
-    # Ensure target/class/label/well_id are never input features
-    forbidden = {"class", "target", "label", "raw_label", "target_class", "well_id", "recording_id", "timestamp"}
     with (prep_dir / "feature_config.json").open("r", encoding="utf-8") as f:
         fcfg = json.load(f)
-    for fn in fcfg["feature_names"]:
-        assert fn.lower() not in forbidden
-        assert fn in fcfg["feature_to_sensor"]
+    assert fcfg["features_per_sensor"] == 6
+    assert fcfg["num_features"] == len(fcfg["selected_sensors"]) * 6
 
 
-def test_xgboost_reload_reproducibility_and_validation_consistency():
+def test_late_online_sensor_not_zeroed_out():
+    """BUG-03 regression: sensor coming online mid-recording must keep real std & change."""
+    mat = np.full((600, 1), np.nan)
+    mat[300:, 0] = np.linspace(100.0, 150.0, 300)
+    slices = [(i * 60, (i + 1) * 60) for i in range(10)]
+    X_syn, _ = extract_simple_features(mat, ["P-TPT"], slices, baseline_windows=10)
+    # Windows 0..4 are NaN; window 5 (first online window) must have non-zero std and change
+    assert np.isnan(X_syn[0, 0])
+    assert X_syn[5, 1] > 0.01, f"Expected positive std on first online window, got {X_syn[5, 1]}"
+    assert X_syn[5, 4] > 0.05, f"Expected positive 60s change on first online window, got {X_syn[5, 4]}"
+
+
+def test_xgboost_reproducibility_shap_additivity_and_metrics_match():
     cfg = load_config()
     proc_dir = resolve_path(cfg["dataset"]["processed_dir"])
     prep_dir = resolve_path(cfg["paths"]["preprocessing_dir"])
@@ -68,7 +75,6 @@ def test_xgboost_reload_reproducibility_and_validation_consistency():
 
     meta = pd.read_parquet(proc_dir / "window_metadata.parquet")
     feats = pd.read_parquet(proc_dir / "feature_matrix.parquet")
-    preprocessor = joblib.load(prep_dir / "preprocessor.joblib")
     le = joblib.load(prep_dir / "label_encoder.joblib")
 
     m1 = xgb.XGBClassifier()
@@ -76,84 +82,123 @@ def test_xgboost_reload_reproducibility_and_validation_consistency():
     m2 = xgb.XGBClassifier()
     m2.load_model(str(model_dir / "final_model.json"))
 
-    test_mask = (meta["split"] == "test").to_numpy()
-    X_test = preprocessor.transform(feats.loc[test_mask])
-    y_test = le.transform(meta.loc[test_mask, "target_class"].to_numpy())
+    te = (meta["split"] == "test").to_numpy()
+    X_test = feats.loc[te].to_numpy(dtype=np.float32)
+    y_test = le.transform(meta.loc[te, "target_class"].to_numpy())
+    assert np.allclose(m1.predict_proba(X_test), m2.predict_proba(X_test), atol=1e-6)
 
-    p1 = m1.predict_proba(X_test)
-    p2 = m2.predict_proba(X_test)
-    assert np.allclose(p1, p2, atol=1e-6), "Reloaded XGBoost predictions are not reproducible!"
+    # Exact TreeSHAP additivity check on real test samples
+    eng = OilWellInferenceEngine(cfg)
+    X_sub = X_test[:10]
+    margins = eng.model.predict(X_sub, output_margin=True)
+    sv = np.asarray(eng.shap_explainer.explainer.shap_values(X_sub))
+    base = np.asarray(eng.shap_explainer.explainer.expected_value).ravel()
+    assert float(np.max(np.abs((base[None, :] + sv.sum(axis=1)) - margins))) < 1e-3
 
-    # Verify saved confusion matrix matches actual test predictions
     with (metrics_dir / "evaluation_summary.json").open("r", encoding="utf-8") as f:
         ev = json.load(f)
-    cm = np.asarray(ev["final_test_metrics"]["confusion_matrix"])
-    assert int(cm.sum()) == len(y_test), "Confusion matrix total does not match unseen test size!"
-
-    # Verify validation report and figures exist
-    assert (resolve_path(cfg["paths"]["validation_report_dir"]) / "validation_report.md").exists()
-    for fig_name in ev["generated_figures"]:
-        assert (resolve_path(cfg["paths"]["figures_dir"]) / fig_name).exists()
+    cm = np.asarray(ev["test_metrics"]["confusion_matrix"])
+    assert int(cm.sum()) == len(y_test)
 
 
-def test_risk_score_bounds_and_disclaimer():
+def test_risk_score_formula_boundaries_and_early_warning():
+    """BUG-05 & BUG-06 regression: continuous brackets & direct-jump first_warning_time."""
     cfg = load_config()
-    r_low = compute_risk_score(0.05, 0.05, 0, cfg)
-    r_high = compute_risk_score(0.95, 0.90, 6, cfg)
-    r_high_repeat = compute_risk_score(0.95, 0.90, 6, cfg)
+    cats = cfg["severity"]["categories"]
+    assert categorize_risk(0.0, cats) == "Low Risk"
+    assert categorize_risk(25.0, cats) == "Low Risk"
+    assert categorize_risk(25.1, cats) == "Moderate Risk"
+    assert categorize_risk(50.0, cats) == "Moderate Risk"
+    assert categorize_risk(50.1, cats) == "High Risk"
+    assert categorize_risk(75.0, cats) == "High Risk"
+    assert categorize_risk(75.1, cats) == "Critical Risk"
+    assert categorize_risk(100.0, cats) == "Critical Risk"
 
-    assert 0.0 <= r_low["risk_score"] <= 100.0
-    assert 0.0 <= r_high["risk_score"] <= 100.0
-    assert r_high["risk_score"] == r_high_repeat["risk_score"]
-    assert r_high["risk_score"] > r_low["risk_score"]
-    assert "Not an Operational Safety Threshold" in r_high["disclaimer"]
+    high = compute_simple_risk_score(0.90, 0.80, 5, cfg)
+    assert high["risk_score"] == 90.0
+    assert high["risk_category"] == "Critical Risk"
+    assert "Not an Industrial Safety Threshold" in high["disclaimer"]
+
+    # Direct-jump test with consecutive_windows_for_critical = 1
+    cfg_jump = json.loads(json.dumps(cfg))
+    cfg_jump["early_warning"]["consecutive_windows_for_critical"] = 1
+    probs = np.array([[0.90, 0.10], [0.10, 0.90]], dtype=np.float64)
+    ew = evaluate_early_warning_and_risk(
+        timestamps_iso=["2026-01-01T00:00:00", "2026-01-01T00:01:00"],
+        probs=probs,
+        normal_col_idx=0,
+        sensor_deviations=np.array([0.05, 0.80]),
+        config=cfg_jump,
+        timing_info={"has_abnormal_event": True, "lead_time_eligible": True, "event_start_time": "2026-01-01T00:05:00"},
+    )
+    assert ew["windows"][1]["warning_status"] == "CRITICAL"
+    assert ew["first_warning_time"] == "2026-01-01T00:01:00"
+    assert ew["first_critical_time"] == "2026-01-01T00:01:00"
+    assert ew["lead_time_seconds"] == 240.0
 
 
-def test_fastapi_endpoints_and_real_replay():
+def test_no_warning_normal_contradiction_and_thread_safety():
+    """BUG-01 & BUG-04 regression: no WARNING/CRITICAL paired with Normal Operation + concurrent cache safety."""
+    cfg = load_config()
+    eng = OilWellInferenceEngine(cfg)
+    cat = json.load(open(resolve_path(cfg["dataset"]["processed_dir"]) / "recording_catalog.json"))
+    test_recs = [r for r in cat if r.get("split") == "test" and r.get("has_abnormal_event")][:6]
+
+    def _run_one(rec):
+        rep = eng.replay_recording(rec["recording_id"], rec["well_id"], rec["file_path"], "test")
+        for w in rep["windows"]:
+            if w["warning_status"] in ("WARNING", "CRITICAL"):
+                assert w["predicted_class_id"] != 0, "Contradiction: WARNING/CRITICAL with Normal Operation!"
+                assert w["predicted_event"] != "Normal Operation"
+        # Also verify explanation on first warning window if present
+        warn_w = next((w for w in rep["windows"] if w["warning_status"] != "NORMAL"), None)
+        if warn_w:
+            exp = eng.explain_replay_window(
+                rec["recording_id"], warn_w["window_idx"], rec["well_id"], rec["file_path"], "test"
+            )
+            assert "consistent with normal behaviour" not in exp["plain_english_explanation"]
+        return rep["num_windows"]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(_run_one, test_recs))
+    assert all(n > 0 for n in results)
+
+
+def test_simplified_fastapi_endpoints_and_validation():
+    """BUG-07 regression: verify all 6 endpoints + 404/400/422 error handling."""
     with TestClient(app) as client:
         h = client.get("/api/health")
-        assert h.status_code == 200
-        hdata = h.json()
-        assert hdata["model_loaded"] is True
+        assert h.status_code == 200 and h.json()["model_loaded"] is True
 
-        wells_resp = client.get("/api/wells")
-        assert wells_resp.status_code == 200
-        wells = wells_resp.json()["wells"]
+        wells = client.get("/api/wells").json()["wells"]
         assert len(wells) > 0
 
-        recs_resp = client.get(f"/api/recordings?well_id={wells[0]['well_id']}")
-        assert recs_resp.status_code == 200
-        recs = recs_resp.json()["recordings"]
+        recs = client.get(f"/api/recordings?well_id={wells[0]['well_id']}").json()["recordings"]
         assert len(recs) > 0
 
-        rec_id = recs[0]["recording_id"]
-        replay_resp = client.get(f"/api/replay/{rec_id}")
-        assert replay_resp.status_code == 200
-        rdata = replay_resp.json()
+        # Invalid well_id must return 404
+        assert client.get("/api/recordings?well_id=WELL-99999").status_code == 404
+
+        rid = recs[0]["recording_id"]
+        rep = client.get(f"/api/replay/{rid}")
+        assert rep.status_code == 200
+        rdata = rep.json()
         assert rdata["num_windows"] > 0
-        assert len(rdata["windows"]) == rdata["num_windows"]
-        assert 0.0 <= rdata["windows"][0]["risk_score"] <= 100.0
+        assert rdata["windows"][0]["warning_status"] in {"NORMAL", "WARNING", "CRITICAL"}
+        assert "event_start_idx" in rdata["timing"]
 
-        # Local TreeSHAP explanation corresponds to real prediction & maps to physical sensors
-        shap_resp = client.get(f"/api/replay/{rec_id}/explain/0")
-        assert shap_resp.status_code == 200
-        sdata = shap_resp.json()
-        assert len(sdata["top_features"]) > 0
-        assert len(sdata["top_sensors"]) > 0
-        assert len(sdata["plain_language_explanation"]) > 10
+        exp = client.get(f"/api/replay/{rid}/explain/0")
+        assert exp.status_code == 200
+        edata = exp.json()
+        assert 1 <= len(edata["top_sensors"]) <= 3
+        assert edata["top_sensors"][0]["effect"] in {"Increased", "Decreased"}
+        assert len(edata["plain_english_explanation"]) > 15
 
-        # Validation, model comparison, global SHAP, error analysis, and report endpoints
-        for ep in [
-            "/api/validation",
-            "/api/model-comparison",
-            "/api/explainability/global",
-            "/api/error-analysis",
-            "/api/report",
-        ]:
-            r = client.get(ep)
-            assert r.status_code == 200, f"Endpoint {ep} failed: {r.text}"
+        # Negative window_idx -> 422, out-of-range -> 400, invalid recording -> 404
+        assert client.get(f"/api/replay/{rid}/explain/-1").status_code == 422
+        assert client.get(f"/api/replay/{rid}/explain/999999").status_code == 400
+        assert client.get("/api/replay/INVALID_REC_ID").status_code == 404
 
-        # Error handling for invalid recording ID
-        bad = client.get("/api/replay/NON_EXISTENT_RECORDING_XYZ")
-        assert bad.status_code == 404
-
+        perf = client.get("/api/performance")
+        assert perf.status_code == 200
+        assert perf.json()["dataset"]["features_per_sensor"] == 6

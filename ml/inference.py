@@ -1,25 +1,32 @@
 """
-Production-style Inference Engine loading saved artifacts once (never retrains at startup).
+Real-Data Replay & Inference Engine (Loads Saved XGBoost Model Once).
 
-Executes the full real-data pipeline on any selected 3W oil-well recording:
-  Raw 3W sensor observations
-    -> Data validation & causal cleaning
-    -> Causal time-series windowing
-    -> Feature extraction
-    -> Saved training-fit preprocessor
-    -> Saved Final XGBoost classifier
-    -> Class probabilities & confidence
-    -> Causal consecutive-window early warning & Detection Lead Time
-    -> Transparent 0–100 model-derived risk score
-    -> On-demand cached local TreeSHAP & sensor-level explanation
+WHAT IT DOES:
+  Loads the saved XGBoost classifier, label encoder, and TreeSHAP explainer once
+  when the backend starts. When the user selects any real 3W oil-well recording,
+  it runs the exact same cleaning -> 60s windowing -> 6-feature extraction ->
+  XGBoost prediction -> 3-state early warning -> 0-100 risk score pipeline.
+
+WHY IT IS REQUIRED:
+  Guarantees the dashboard displays genuine predictions from actual 3W sensor
+  readings without retraining the model on startup.
+
+HOW IT WORKS:
+  - Uses an in-memory LRU cache so seeking or replaying a recording is instant.
+  - Computes local TreeSHAP explanations on demand and caches them per window.
+
+WHAT OUTPUT IT PRODUCES:
+  - Complete replay timeline (actual sensor values, predicted event, confidence,
+    class probabilities, warning status, 0-100 risk score, alerts, lead time)
+    plus on-demand Top-3 sensor SHAP explanations.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections import OrderedDict
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
@@ -27,367 +34,293 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from ml.config_loader import load_config, resolve_path
-from ml.data_loader import read_raw_recording
-from ml.early_warning import evaluate_recording_early_warning
-from ml.explainability import ShapExplainerService
-from ml.feature_engineering import compute_window_sensor_deviation_score
-from ml.severity import compute_risk_score
-from ml.validation import validate_and_clean_recording
-from ml.windowing import generate_windows_for_recording
+from ml.dataset import (
+    analyze_event_timing,
+    load_config,
+    read_and_clean_recording,
+    resolve_path,
+    slice_time_windows,
+)
+from ml.explain import SimpleShapExplainer
+from ml.features import extract_simple_features
+from ml.warning_and_risk import evaluate_early_warning_and_risk
 
-logger = logging.getLogger("inference")
+logger = logging.getLogger("ml.inference")
 
 
 class OilWellInferenceEngine:
-    """Loads saved XGBoost model, preprocessor, and SHAP explainer once for fast inference."""
+    """Loads saved XGBoost & SHAP artifacts once and serves real 3W dataset replay."""
 
     def __init__(self, config: Dict[str, Any] | None = None):
         self.config = config or load_config()
         model_path = resolve_path(self.config["paths"]["xgboost_model_dir"]) / "final_model.json"
         prep_dir = resolve_path(self.config["paths"]["preprocessing_dir"])
-        meta_dir = resolve_path(self.config["paths"]["metadata_dir"])
 
         if not model_path.exists():
             raise FileNotFoundError(
-                f"Saved final XGBoost model not found at {model_path}. "
-                "Run `python run_pipeline.py` first to train and save the model."
+                f"Trained XGBoost model not found at {model_path}. Run `python run_pipeline.py` first."
             )
 
         self.model = xgb.XGBClassifier()
         self.model.load_model(str(model_path))
-
-        self.preprocessor = joblib.load(prep_dir / "preprocessor.joblib")
         self.label_encoder = joblib.load(prep_dir / "label_encoder.joblib")
         with (prep_dir / "feature_config.json").open("r", encoding="utf-8") as f:
             self.feature_config = json.load(f)
-        with (meta_dir / "model_metadata.json").open("r", encoding="utf-8") as f:
-            self.model_metadata = json.load(f)
 
         self.selected_sensors: List[str] = self.feature_config["selected_sensors"]
+        self.sensor_meta: Dict[str, Dict[str, str]] = self.feature_config["sensor_meta"]
         self.feature_names: List[str] = self.feature_config["feature_names"]
         self.feature_to_sensor: Dict[str, str] = self.feature_config["feature_to_sensor"]
-        self.norm_dev_indices: List[int] = self.feature_config["norm_dev_feature_indices"]
 
-        # Map encoded indices <-> original 3W class IDs & names
+        self.class_names: Dict[int, str] = {
+            int(k): str(v) for k, v in self.config["dataset"]["class_names"].items()
+        }
         self.encoded_to_orig: Dict[int, int] = {
-            int(k): int(v["original_class_id"])
-            for k, v in self.feature_config["encoded_class_map"].items()
+            int(i): int(orig) for i, orig in enumerate(self.label_encoder.classes_)
         }
-        self.orig_to_name: Dict[int, str] = {
-            int(v["original_class_id"]): str(v["name"])
-            for v in self.feature_config["encoded_class_map"].values()
-        }
-        # Also include full config class names for ground-truth display even if rare class excluded
-        for cid, cname in self.config["dataset"]["class_names"].items():
-            self.orig_to_name.setdefault(int(cid), str(cname))
-
-        self.normal_col_idx: int = int(
-            next((i for i, orig in self.encoded_to_orig.items() if orig == 0), 0)
+        self.normal_col: int = next(
+            (i for i, orig in self.encoded_to_orig.items() if orig == 0), 0
         )
 
-        # Initialize fast TreeExplainer once
-        self.shap_service = ShapExplainerService(
+        self.shap_explainer = SimpleShapExplainer(
             model=self.model,
             feature_names=self.feature_names,
             feature_to_sensor=self.feature_to_sensor,
+            sensor_meta=self.sensor_meta,
         )
 
-        # LRU cache for analyzed recordings and per-window SHAP explanations
-        self._max_cached = int(self.config.get("replay", {}).get("max_cached_recordings", 8))
-        self._recording_cache: OrderedDict[str, Dict[str, Any]] = OrderedDict()
+        self._max_cache = int(self.config.get("replay", {}).get("max_cached_recordings", 8))
+        self._replay_cache: OrderedDict[str, Dict[str, Any]] = OrderedDict()
         self._shap_cache: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        self._lock = threading.RLock()
 
         logger.info(
-            "OilWellInferenceEngine ready: loaded XGBoost (%d classes, %d sensors, %d features).",
+            "Inference engine ready: XGBoost (%d classes, %d sensors, %d features).",
             len(self.encoded_to_orig),
             len(self.selected_sensors),
             len(self.feature_names),
         )
 
-    def predict_feature_matrix(
-        self,
-        features_df: pd.DataFrame,
-        meta_df: pd.DataFrame,
-        timing_info: Dict[str, Any],
-    ) -> Tuple[np.ndarray, Dict[str, Any], List[Dict[str, Any]]]:
-        """Run preprocessor + XGBoost + early warning + risk score on extracted windows."""
-        X_proc = self.preprocessor.transform(features_df)
-        probs = self.model.predict_proba(X_proc)
-        pred_enc = np.argmax(probs, axis=1)
-        pred_orig = np.array([self.encoded_to_orig[int(i)] for i in pred_enc], dtype=np.int32)
-
-        clip_val = float(self.config["preprocessing"].get("deviation_zscore_clip", 6.0))
-        sensor_devs = np.array(
-            [
-                compute_window_sensor_deviation_score(
-                    X_proc[i], self.norm_dev_indices, deviation_zscore_clip=clip_val
-                )
-                for i in range(len(X_proc))
-            ],
-            dtype=np.float64,
-        )
-
-        timestamps_iso = meta_df["window_end"].astype(str).tolist()
-        ew_result = evaluate_recording_early_warning(
-            timestamps_iso=timestamps_iso,
-            probs=probs,
-            pred_class_ids=pred_orig,
-            normal_class_col=self.normal_col_idx,
-            sensor_deviations=sensor_devs,
-            config=self.config,
-            timing_info=timing_info,
-        )
-
-        # Combine per-window predictions, probabilities, warning status, and risk score
-        enriched_windows: List[Dict[str, Any]] = []
-        for i, w_ew in enumerate(ew_result["windows"]):
-            risk_info = compute_risk_score(
-                abnormal_probability=w_ew["abnormal_probability"],
-                sensor_deviation_score=w_ew["sensor_deviation_score"],
-                consecutive_abnormal_windows=w_ew["consecutive_abnormal_windows"],
-                config=self.config,
-            )
-
-            # Build full class probability map sorted descending
-            class_probs = []
-            for c_idx in range(probs.shape[1]):
-                orig_id = self.encoded_to_orig[c_idx]
-                class_probs.append(
-                    {
-                        "class_id": orig_id,
-                        "class_name": self.orig_to_name.get(orig_id, f"Class {orig_id}"),
-                        "probability": round(float(probs[i, c_idx]), 4),
-                    }
-                )
-            class_probs.sort(key=lambda x: x["probability"], reverse=True)
-
-            pred_id = int(pred_orig[i])
-            actual_id = int(meta_df["target_class"].iloc[i])
-            raw_lbl = int(meta_df["raw_label"].iloc[i])
-
-            # Compute synchronized risk-aware status badge
-            status = w_ew["warning_status"]
-            if status == "EARLY WARNING" and risk_info["risk_score"] >= 76:
-                status = "CRITICAL"
-            elif status == "EARLY WARNING" and risk_info["risk_score"] >= 51:
-                status = "HIGH RISK"
-
-            enriched_windows.append(
-                {
-                    "window_idx": i,
-                    "window_start": str(meta_df["window_start"].iloc[i]),
-                    "window_end": str(meta_df["window_end"].iloc[i]),
-                    "elapsed_seconds": float(meta_df["elapsed_seconds"].iloc[i]),
-                    "actual_raw_label": raw_lbl,
-                    "actual_class_id": actual_id,
-                    "actual_class_name": self.orig_to_name.get(actual_id, f"Class {actual_id}"),
-                    "is_transient_truth": bool(meta_df["is_transient"].iloc[i]),
-                    "is_steady_event_truth": bool(meta_df["is_steady_event"].iloc[i]),
-                    "predicted_encoded_idx": int(pred_enc[i]),
-                    "predicted_class_id": pred_id,
-                    "predicted_event": self.orig_to_name.get(pred_id, f"Class {pred_id}"),
-                    "confidence": w_ew["model_confidence"],
-                    "abnormal_probability": w_ew["abnormal_probability"],
-                    "consecutive_abnormal_windows": w_ew["consecutive_abnormal_windows"],
-                    "consecutive_warning_windows": w_ew["consecutive_warning_windows"],
-                    "warning_status": status,
-                    "raw_warning_stage": w_ew["warning_status"],
-                    "is_reliable_warning": w_ew["is_reliable_warning"],
-                    "sensor_deviation_score": w_ew["sensor_deviation_score"],
-                    "risk_score": risk_info["risk_score"],
-                    "risk_category": risk_info["risk_category"],
-                    "risk_components": risk_info["components"],
-                    "risk_disclaimer": risk_info["disclaimer"],
-                    "class_probabilities": class_probs,
-                }
-            )
-
-        return X_proc, ew_result, enriched_windows
-
-    def analyze_recording_for_replay(
+    def replay_recording(
         self,
         recording_id: str,
         well_id: str,
         file_path: str,
-        split_name: str = "unknown",
+        split_name: str,
     ) -> Dict[str, Any]:
-        """
-        Load an actual unmodified 3W recording and execute the complete live pipeline
-        (validation -> causal windowing -> feature extraction -> XGBoost -> early warning -> risk).
+        """Run full real-data pipeline on one unmodified 3W recording (thread-safe LRU cache)."""
+        with self._lock:
+            if recording_id in self._replay_cache:
+                self._replay_cache.move_to_end(recording_id)
+                return self._replay_cache[recording_id]
 
-        Results are cached in an LRU dictionary so timeline seeking and replay are instantaneous.
-        """
-        if recording_id in self._recording_cache:
-            self._recording_cache.move_to_end(recording_id)
-            return self._recording_cache[recording_id]
-
-        df_raw, ts_col, label_col, _ = read_raw_recording(file_path)
-        prep_cfg = self.config["preprocessing"]
-        df_clean, v_log = validate_and_clean_recording(
-            df=df_raw,
+        w_cfg = self.config["windowing"]
+        df_clean, _ = read_and_clean_recording(
+            file_path,
             selected_sensors=self.selected_sensors,
-            timestamp_col=ts_col,
-            label_col=label_col,
-            ffill_limit=int(prep_cfg.get("ffill_limit", 60)),
-            expected_dt=float(prep_cfg.get("expected_sampling_seconds", 1.0)),
+            ffill_limit=int(w_cfg.get("ffill_limit", 60)),
         )
         if len(df_clean) == 0:
-            raise ValueError(f"Recording {recording_id} has no valid observations after validation.")
+            raise ValueError(f"Recording {recording_id} has no valid observations.")
 
-        # Replay covers the full recording timeline (adapting step stride only for multi-day recordings)
-        max_replay_win = int(self.config.get("replay", {}).get("max_replay_windows", 600))
-        meta_df, features_df, timing_info = generate_windows_for_recording(
-            df_clean=df_clean,
-            recording_id=recording_id,
-            well_id=well_id,
-            selected_sensors=self.selected_sensors,
-            config=self.config,
-            apply_sampling_cap=False,
-            max_replay_windows=max_replay_win,
+        raw_labels = df_clean["raw_label"].to_numpy(dtype=np.int32)
+        timing = analyze_event_timing(df_clean["timestamp"], raw_labels)
+        max_win = int(self.config.get("replay", {}).get("max_replay_windows", 500))
+        slices, t_sec = slice_time_windows(
+            df_clean,
+            window_seconds=float(w_cfg["window_size_seconds"]),
+            step_seconds=float(w_cfg["step_size_seconds"]),
+            max_windows=max_win,
+            for_replay=True,
         )
-        if len(meta_df) == 0:
-            raise ValueError(
-                f"Recording {recording_id} is shorter than the configured window size "
-                f"({self.config['windowing']['window_size_seconds']}s)."
+        if not slices:
+            raise ValueError(f"Recording {recording_id} is too short for a 60s window.")
+
+        sensor_mat = df_clean[self.selected_sensors].to_numpy(dtype=np.float64, copy=False)
+        X_proc, dev_scores = extract_simple_features(sensor_mat, self.selected_sensors, slices)
+
+        probs = self.model.predict_proba(X_proc)
+        pred_enc = np.argmax(probs, axis=1)
+        ts_list = [pd.Timestamp(df_clean["timestamp"].iloc[e - 1]).isoformat() for _, e in slices]
+
+        ew = evaluate_early_warning_and_risk(
+            timestamps_iso=ts_list,
+            probs=probs,
+            normal_col_idx=self.normal_col,
+            sensor_deviations=dev_scores,
+            config=self.config,
+            timing_info=timing,
+        )
+
+        map_trans = bool(self.config["dataset"].get("map_transient_to_event_class", True))
+        windows: List[Dict[str, Any]] = []
+        sensor_series: List[Dict[str, Any]] = []
+        alerts: List[Dict[str, Any]] = []
+        prev_status = "NORMAL"
+
+        event_start_idx: Optional[int] = None
+        for i, (s_idx, e_idx) in enumerate(slices):
+            end_row = e_idx - 1
+            raw_lbl = int(raw_labels[end_row])
+            actual_cls = (raw_lbl - 100) if (map_trans and raw_lbl >= 100) else raw_lbl
+            if event_start_idx is None and 1 <= raw_lbl < 100:
+                event_start_idx = i
+
+            raw_pred_enc = int(pred_enc[i])
+            raw_pred_cls = self.encoded_to_orig[raw_pred_enc]
+            w_ew = ew["windows"][i]
+            cur_status = w_ew["warning_status"]
+
+            # Identify the top abnormal class (excluding Normal class 0)
+            abn_probs = probs[i].copy()
+            if 0 <= self.normal_col < len(abn_probs):
+                abn_probs[self.normal_col] = -1.0
+            top_abn_enc = int(np.argmax(abn_probs))
+            top_abn_cls = self.encoded_to_orig[top_abn_enc]
+            top_abn_name = self.class_names.get(top_abn_cls, f"Event {top_abn_cls}")
+
+            # BUG-01 FIX: Prevent contradictory WARNING/CRITICAL badge paired with "Normal Operation".
+            # When total abnormal probability >= warning_threshold (WARNING/CRITICAL) while argmax
+            # was still Normal due to probability split across multiple fault classes, display and
+            # explain the leading abnormal event driving the alert.
+            if cur_status != "NORMAL" and raw_pred_cls == 0:
+                pred_cls = top_abn_cls
+                pred_name = top_abn_name
+                explain_enc = top_abn_enc
+            else:
+                pred_cls = raw_pred_cls
+                pred_name = self.class_names.get(pred_cls, f"Event {pred_cls}")
+                explain_enc = raw_pred_enc
+
+            event_probs = sorted(
+                [
+                    {
+                        "class_id": self.encoded_to_orig[c],
+                        "class_name": self.class_names.get(self.encoded_to_orig[c], f"Event {c}"),
+                        "probability": round(float(probs[i, c]), 4),
+                    }
+                    for c in range(probs.shape[1])
+                ],
+                key=lambda x: x["probability"],
+                reverse=True,
             )
 
-        X_proc, ew_result, enriched_windows = self.predict_feature_matrix(
-            features_df=features_df,
-            meta_df=meta_df,
-            timing_info=timing_info,
-        )
+            windows.append(
+                {
+                    "window_idx": i,
+                    "timestamp": ts_list[i],
+                    "elapsed_seconds": round(float(t_sec[end_row]), 1),
+                    "actual_event": self.class_names.get(actual_cls, f"Event {actual_cls}"),
+                    "predicted_encoded_idx": explain_enc,
+                    "predicted_class_id": pred_cls,
+                    "predicted_event": pred_name,
+                    "confidence": w_ew["confidence"],
+                    "abnormal_probability": w_ew["abnormal_probability"],
+                    "warning_status": cur_status,
+                    "risk_score": w_ew["risk_score"],
+                    "risk_category": w_ew["risk_category"],
+                    "risk_breakdown": w_ew["risk_breakdown"],
+                    "risk_disclaimer": w_ew["risk_disclaimer"],
+                    "consecutive_abnormal_windows": w_ew["consecutive_abnormal_windows"],
+                    "event_probabilities": event_probs,
+                }
+            )
 
-        # Attach actual raw physical sensor values at each window_end for real sensor charts
-        ts_index = pd.to_datetime(df_clean["timestamp"]).to_numpy()
-        win_ends_dt = pd.to_datetime(meta_df["window_end"]).to_numpy()
-        end_pos = np.clip(np.searchsorted(ts_index, win_ends_dt, side="right") - 1, 0, len(df_clean) - 1)
-        raw_snap_df = df_clean.iloc[end_pos]
-
-        sensor_series: List[Dict[str, Any]] = []
-        for i in range(len(features_df)):
-            point: Dict[str, Any] = {
+            # Actual unmodified physical sensor readings at window end
+            pt: Dict[str, Any] = {
                 "window_idx": i,
-                "timestamp": enriched_windows[i]["window_end"],
-                "elapsed_seconds": enriched_windows[i]["elapsed_seconds"],
-                "actual_class_id": enriched_windows[i]["actual_class_id"],
-                "actual_raw_label": enriched_windows[i]["actual_raw_label"],
-                "predicted_class_id": enriched_windows[i]["predicted_class_id"],
-                "abnormal_probability": enriched_windows[i]["abnormal_probability"],
-                "risk_score": enriched_windows[i]["risk_score"],
-                "warning_status": enriched_windows[i]["warning_status"],
+                "timestamp": ts_list[i],
+                "abnormal_probability_pct": round(w_ew["abnormal_probability"] * 100.0, 1),
+                "risk_score": w_ew["risk_score"],
+                "warning_status": cur_status,
             }
-            for sensor in self.selected_sensors:
-                val = raw_snap_df[sensor].iloc[i] if sensor in raw_snap_df.columns else np.nan
-                point[sensor] = None if not np.isfinite(val) else round(float(val), 4)
-            sensor_series.append(point)
+            for s in self.selected_sensors:
+                v = df_clean[s].iloc[end_row]
+                pt[s] = None if not np.isfinite(v) else round(float(v), 4)
+            sensor_series.append(pt)
 
-        # Build recent alerts log (state transitions into DEVELOPING / EARLY WARNING / HIGH RISK / CRITICAL)
-        alerts = []
-        prev_status = "NORMAL"
-        for w in enriched_windows:
-            cur_status = w["warning_status"]
             if cur_status != "NORMAL" and cur_status != prev_status:
                 alerts.append(
                     {
-                        "window_idx": w["window_idx"],
-                        "timestamp": w["window_end"],
-                        "elapsed_seconds": w["elapsed_seconds"],
+                        "window_idx": i,
+                        "timestamp": ts_list[i],
                         "status": cur_status,
-                        "predicted_event": w["predicted_event"],
-                        "confidence": w["confidence"],
-                        "abnormal_probability": w["abnormal_probability"],
-                        "risk_score": w["risk_score"],
-                        "risk_category": w["risk_category"],
+                        "predicted_event": pred_name,
+                        "confidence": w_ew["confidence"],
+                        "risk_score": w_ew["risk_score"],
+                        "risk_category": w_ew["risk_category"],
                     }
                 )
             prev_status = cur_status
 
+        dom_cls = int(timing["dominant_event_class"])
         result = {
             "recording_id": recording_id,
             "well_id": well_id,
             "split": split_name,
-            "file_path": file_path,
-            "num_windows": len(enriched_windows),
-            "window_size_seconds": self.config["windowing"]["window_size_seconds"],
-            "step_size_seconds": self.config["windowing"]["step_size_seconds"],
+            "num_windows": len(windows),
             "selected_sensors": self.selected_sensors,
-            "validation_log": v_log,
+            "sensor_meta": self.sensor_meta,
+            "overview_key_sensors": self.config["dataset"]["overview_key_sensors"],
             "timing": {
-                "has_abnormal_event": timing_info["has_abnormal_event"],
-                "dominant_event_class": timing_info["dominant_event_class"],
-                "dominant_event_name": self.orig_to_name.get(
-                    int(timing_info["dominant_event_class"]),
-                    f"Class {timing_info['dominant_event_class']}",
-                ),
-                "transient_start_time": ew_result["transient_start_time"],
-                "event_start_time": ew_result["event_start_time"],
-                "first_reliable_warning_time": ew_result["first_reliable_warning_time"],
-                "first_reliable_warning_window_idx": ew_result["first_reliable_warning_window_idx"],
-                "lead_time_available": ew_result["lead_time_available"],
-                "lead_time_seconds": ew_result["lead_time_seconds"],
-                "lead_time_minutes": ew_result["lead_time_minutes"],
-                "lead_time_reason": ew_result["lead_time_reason"],
-                "outcome": ew_result["outcome"],
-                "num_warning_windows": ew_result["num_warning_windows"],
-                "max_abnormal_probability": ew_result["max_abnormal_probability"],
+                "dominant_event": self.class_names.get(dom_cls, f"Event {dom_cls}"),
+                "first_warning_time": ew["first_warning_time"],
+                "first_critical_time": ew["first_critical_time"],
+                "first_critical_idx": ew["first_critical_idx"],
+                "event_start_time": ew["event_start_time"],
+                "event_start_idx": event_start_idx,
+                "lead_time_available": ew["lead_time_available"],
+                "lead_time_seconds": ew["lead_time_seconds"],
+                "lead_time_minutes": ew["lead_time_minutes"],
+                "lead_time_reason": ew["lead_time_reason"],
+                "outcome": ew["outcome"],
             },
-            "windows": enriched_windows,
+            "windows": windows,
             "sensor_series": sensor_series,
             "alerts": alerts,
-            # Keep transformed matrix in memory for instant cached local SHAP lookup
             "_X_proc": X_proc,
         }
 
-        self._recording_cache[recording_id] = result
-        while len(self._recording_cache) > self._max_cached:
-            evicted_id, _ = self._recording_cache.popitem(last=False)
-            # Clear associated SHAP entries
-            keys_to_del = [k for k in self._shap_cache if k[0] == evicted_id]
-            for k in keys_to_del:
-                del self._shap_cache[k]
-
+        with self._lock:
+            self._replay_cache[recording_id] = result
+            while len(self._replay_cache) > self._max_cache:
+                evicted, _ = self._replay_cache.popitem(last=False)
+                for k in [key for key in list(self._shap_cache.keys()) if key[0] == evicted]:
+                    self._shap_cache.pop(k, None)
         return result
 
-    def get_window_shap_explanation(
+    def explain_replay_window(
         self,
         recording_id: str,
         window_idx: int,
         well_id: str,
         file_path: str,
-        split_name: str = "unknown",
+        split_name: str,
     ) -> Dict[str, Any]:
-        """Compute (or return cached) exact local TreeSHAP explanation for a replay window."""
-        cache_key = (recording_id, int(window_idx))
-        if cache_key in self._shap_cache:
-            return self._shap_cache[cache_key]
+        """Return cached Top-3 sensor SHAP explanation + plain-English sentence for one window."""
+        key = (recording_id, int(window_idx))
+        with self._lock:
+            if key in self._shap_cache:
+                return self._shap_cache[key]
 
-        rec_data = self.analyze_recording_for_replay(recording_id, well_id, file_path, split_name)
-        n = rec_data["num_windows"]
-        if window_idx < 0 or window_idx >= n:
-            raise IndexError(f"window_idx {window_idx} out of range [0, {n - 1}] for {recording_id}")
+        rec = self.replay_recording(recording_id, well_id, file_path, split_name)
+        if window_idx < 0 or window_idx >= rec["num_windows"]:
+            raise IndexError(f"window_idx {window_idx} out of bounds [0, {rec['num_windows'] - 1}]")
 
-        w = rec_data["windows"][window_idx]
-        x_row = rec_data["_X_proc"][window_idx]
-
+        w = rec["windows"][window_idx]
+        x_row = rec["_X_proc"][window_idx]
         exp_cfg = self.config["explainability"]
-        explanation = self.shap_service.explain_single_prediction(
+        exp = self.shap_explainer.explain_window(
             X_row=x_row,
             class_idx=w["predicted_encoded_idx"],
-            predicted_event_name=w["predicted_event"],
+            predicted_event=w["predicted_event"],
             confidence=w["confidence"],
-            top_k_features=int(exp_cfg.get("top_k_features", 10)),
-            top_k_sensors=int(exp_cfg.get("top_k_sensors", 6)),
+            warning_status=w["warning_status"],
+            top_sensors_count=int(exp_cfg.get("top_sensors_count", 3)),
+            bar_features_count=int(exp_cfg.get("bar_chart_features_count", 6)),
         )
-        explanation["recording_id"] = recording_id
-        explanation["well_id"] = well_id
-        explanation["window_idx"] = window_idx
-        explanation["timestamp"] = w["window_end"]
-        explanation["risk_score"] = w["risk_score"]
-        explanation["risk_category"] = w["risk_category"]
-        explanation["warning_status"] = w["warning_status"]
-        explanation["abnormal_probability"] = w["abnormal_probability"]
-
-        self._shap_cache[cache_key] = explanation
-        return explanation
-
+        exp["window_idx"] = window_idx
+        exp["timestamp"] = w["timestamp"]
+        with self._lock:
+            self._shap_cache[key] = exp
+        return exp

@@ -1,49 +1,39 @@
 import type {
-  ErrorAnalysisResponse,
-  GlobalShapResponse,
   HealthResponse,
-  LocalShapResponse,
-  ModelComparisonResponse,
-  RecordingSummary,
+  PerformanceResponse,
+  RecordingItem,
   ReplayResponse,
-  ValidationBundle,
-  WellSummary,
+  ShapExplanation,
+  WellItem,
 } from '../types/api'
 
-const API_BASE = '/api'
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const resp = await fetch(`${API_BASE}${url}`)
-  if (!resp.ok) {
-    let detail = `HTTP ${resp.status} ${resp.statusText}`
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(`/api${url}`)
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`
     try {
-      const body = await resp.json()
-      if (body?.detail) detail = String(body.detail)
+      const data = await res.json()
+      if (data?.detail) msg = String(data.detail)
     } catch {
-      // keep status text
+      // ignore parse error
     }
-    throw new Error(detail)
+    throw new Error(msg)
   }
-  return (await resp.json()) as T
+  return (await res.json()) as T
 }
 
 export const api = {
-  getHealth: () => fetchJson<HealthResponse>('/health'),
-  getWells: () => fetchJson<{ count: number; wells: WellSummary[] }>('/wells'),
-  getRecordings: (wellId?: string) => {
-    const q = wellId ? `?well_id=${encodeURIComponent(wellId)}` : ''
-    return fetchJson<{ count: number; recordings: RecordingSummary[] }>(`/recordings${q}`)
-  },
-  getReplay: (recordingId: string) =>
-    fetchJson<ReplayResponse>(`/replay/${encodeURIComponent(recordingId)}`),
-  getLocalShap: (recordingId: string, windowIdx: number) =>
-    fetchJson<LocalShapResponse>(
+  health: () => getJson<HealthResponse>('/health'),
+  wells: () => getJson<{ count: number; wells: WellItem[] }>('/wells'),
+  recordings: (wellId: string) =>
+    getJson<{ count: number; recordings: RecordingItem[] }>(
+      `/recordings?well_id=${encodeURIComponent(wellId)}`
+    ),
+  replay: (recordingId: string) =>
+    getJson<ReplayResponse>(`/replay/${encodeURIComponent(recordingId)}`),
+  explain: (recordingId: string, windowIdx: number) =>
+    getJson<ShapExplanation>(
       `/replay/${encodeURIComponent(recordingId)}/explain/${windowIdx}`
     ),
-  getValidation: () => fetchJson<ValidationBundle>('/validation'),
-  getModelComparison: () => fetchJson<ModelComparisonResponse>('/model-comparison'),
-  getGlobalShap: () => fetchJson<GlobalShapResponse>('/explainability/global'),
-  getErrorAnalysis: () => fetchJson<ErrorAnalysisResponse>('/error-analysis'),
-  getReport: () => fetchJson<{ markdown: string }>('/report'),
+  performance: () => getJson<PerformanceResponse>('/performance'),
 }
-

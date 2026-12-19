@@ -1,55 +1,74 @@
 {
-  "evaluated_at_utc": "2026-11-21T15:53:10.377472+00:00",
+  "evaluated_at_utc": "2026-12-19T05:12:15.468854+00:00",
+  "model": {
+    "algorithm": "XGBoost Classifier (Single Primary ML Model)",
+    "xgboost_version": "3.2.0",
+    "training_seconds": 15.32,
+    "hyperparameters": {
+      "n_estimators": 120,
+      "max_depth": 5,
+      "learning_rate": 0.06,
+      "subsample": 0.8,
+      "colsample_bytree": 0.7,
+      "min_child_weight": 20,
+      "reg_alpha": 1.5,
+      "reg_lambda": 5.0,
+      "use_class_weights": true
+    }
+  },
   "dataset": {
     "name": "3W Dataset",
     "version": "2.0.0",
     "source_uci_url": "https://archive.ics.uci.edu/dataset/540/3w+dataset",
-    "source_github_url": "https://github.com/petrobras/3W",
     "figshare_doi": "https://doi.org/10.6084/m9.figshare.29205836",
-    "num_unique_wells": 40,
-    "inspected_recordings": 1119,
-    "total_observations": 32872250,
+    "num_wells": 40,
+    "num_recordings": 1119,
+    "total_raw_observations": 32872250,
+    "total_clean_observations": 28843850,
     "selected_sensors": [
-      "ABER-CKP",
-      "ESTADO-DHSV",
-      "ESTADO-M1",
-      "ESTADO-M2",
-      "ESTADO-PXO",
-      "ESTADO-SDV-GL",
-      "ESTADO-SDV-P",
-      "ESTADO-W1",
-      "ESTADO-W2",
-      "ESTADO-XO",
-      "P-ANULAR",
-      "P-JUS-CKGL",
-      "P-MON-CKP",
       "P-PDG",
       "P-TPT",
-      "QGL",
-      "T-JUS-CKP",
+      "P-MON-CKP",
+      "P-JUS-CKGL",
+      "P-ANULAR",
+      "T-TPT",
       "T-PDG",
-      "T-TPT"
+      "T-JUS-CKP",
+      "QGL",
+      "ABER-CKP",
+      "ESTADO-DHSV"
     ],
-    "num_features": 342
+    "features_per_sensor": 6,
+    "num_features": 66,
+    "window_size_seconds": 60,
+    "step_size_seconds": 10
   },
   "splits": {
     "train": {
-      "num_wells": 25,
+      "num_wells": 34,
       "wells": [
         "WELL-00001",
         "WELL-00002",
+        "WELL-00003",
+        "WELL-00005",
         "WELL-00007",
         "WELL-00008",
         "WELL-00009",
         "WELL-00011",
         "WELL-00012",
+        "WELL-00013",
+        "WELL-00015",
         "WELL-00019",
         "WELL-00020",
         "WELL-00021",
         "WELL-00022",
+        "WELL-00023",
+        "WELL-00024",
         "WELL-00025",
+        "WELL-00027",
         "WELL-00028",
         "WELL-00029",
+        "WELL-00030",
         "WELL-00031",
         "WELL-00032",
         "WELL-00033",
@@ -59,170 +78,146 @@
         "WELL-00037",
         "WELL-00038",
         "WELL-00039",
+        "WELL-00040",
         "WELL-00041",
         "WELL-00042"
       ],
-      "num_recordings": 613,
-      "num_windows": 157756,
-      "class_distribution": {
-        "0": 80195,
-        "1": 534,
-        "2": 3636,
-        "3": 400,
-        "4": 63200,
-        "5": 1602,
-        "6": 695,
-        "7": 2937,
-        "8": 2403,
-        "9": 2154
-      }
-    },
-    "val": {
-      "num_wells": 8,
-      "wells": [
-        "WELL-00003",
-        "WELL-00004",
-        "WELL-00005",
-        "WELL-00016",
-        "WELL-00024",
-        "WELL-00027",
-        "WELL-00030",
-        "WELL-00040"
-      ],
-      "num_recordings": 235,
-      "num_windows": 66622,
-      "class_distribution": {
-        "0": 26068,
-        "2": 801,
-        "4": 32400,
-        "5": 881,
-        "6": 248,
-        "7": 5073,
-        "8": 534,
-        "9": 617
-      }
+      "num_windows": 161250
     },
     "test": {
-      "num_wells": 7,
+      "num_wells": 6,
       "wells": [
+        "WELL-00004",
         "WELL-00006",
         "WELL-00010",
-        "WELL-00013",
         "WELL-00014",
-        "WELL-00015",
-        "WELL-00023",
+        "WELL-00016",
         "WELL-00026"
       ],
-      "num_recordings": 271,
-      "num_windows": 82220,
-      "class_distribution": {
-        "0": 23853,
-        "1": 534,
-        "2": 534,
-        "3": 12400,
-        "4": 41600,
-        "5": 267,
-        "7": 1602,
-        "8": 801,
-        "9": 629
-      }
+      "num_windows": 78587
     }
   },
-  "final_test_metrics": {
-    "num_samples": 82220,
-    "accuracy": 0.2962,
-    "macro_precision": 0.3021,
-    "macro_recall": 0.2875,
-    "macro_f1": 0.2193,
-    "weighted_precision": 0.2015,
-    "weighted_recall": 0.2962,
-    "weighted_f1": 0.1441,
-    "macro_pr_auc": 0.3565,
-    "abnormal_binary_pr_auc": 0.7759,
-    "false_positive_rate": 0.0145,
-    "false_negative_rate": 0.9395,
-    "abnormal_recall": 0.0605,
-    "abnormal_precision": 0.9108,
-    "binary_confusion": {
-      "tn": 23507,
-      "fp": 346,
-      "fn": 54833,
-      "tp": 3534
-    },
+  "test_metrics": {
+    "num_samples": 78587,
+    "accuracy": 0.2906,
+    "precision": 0.1967,
+    "recall": 0.1409,
+    "macro_f1": 0.1097,
+    "weighted_f1": 0.1964,
+    "false_alarm_rate": 0.0348,
+    "missed_event_rate": 0.5702,
+    "abnormal_detection_recall": 0.4298,
     "confusion_matrix": [
       [
-        23507,
+        21056,
         0,
+        81,
         0,
+        75,
+        36,
         0,
-        71,
-        10,
-        0,
-        17,
-        5,
-        243
+        528,
+        39,
+        0
       ],
       [
-        526,
+        400,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        184,
+        0,
+        0
+      ],
+      [
+        6653,
+        0,
+        550,
+        0,
+        5,
+        415,
+        0,
+        0,
+        140,
+        1537
+      ],
+      [
+        23074,
+        0,
+        16,
+        0,
+        1502,
+        0,
+        0,
+        19079,
+        0,
+        429
+      ],
+      [
+        342,
+        0,
+        253,
+        0,
+        0,
+        177,
+        0,
+        0,
+        7,
+        0
+      ],
+      [
+        248,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        392,
+        0,
+        0,
+        0,
         0,
         0,
         0,
         8,
         0,
-        0,
-        0,
-        0,
         0
       ],
       [
-        272,
-        0,
-        262,
+        504,
         0,
         0,
         0,
         0,
         0,
         0,
+        0,
+        96,
         0
       ],
       [
-        11130,
-        0,
-        512,
-        0,
-        38,
-        6,
-        0,
-        10,
-        28,
-        676
-      ],
-      [
-        40228,
-        0,
-        0,
-        0,
-        32,
-        0,
-        0,
-        0,
-        0,
-        1340
-      ],
-      [
-        12,
-        0,
-        0,
-        0,
-        27,
-        185,
-        0,
-        0,
-        43,
-        0
-      ],
-      [
+        743,
         0,
         0,
         0,
@@ -231,271 +226,933 @@
         0,
         0,
         0,
-        0,
-        0
-      ],
-      [
-        1432,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        169,
-        0,
-        0
-      ],
-      [
-        798,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        3,
-        0
-      ],
-      [
-        435,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        194
+        2
       ]
     ],
     "class_labels": [
       {
-        "encoded_idx": 0,
         "class_id": 0,
         "class_name": "Normal Operation"
       },
       {
-        "encoded_idx": 1,
         "class_id": 1,
         "class_name": "Abrupt Increase of BSW"
       },
       {
-        "encoded_idx": 2,
         "class_id": 2,
         "class_name": "Spurious Closure of DHSV"
       },
       {
-        "encoded_idx": 3,
         "class_id": 3,
         "class_name": "Severe Slugging"
       },
       {
-        "encoded_idx": 4,
         "class_id": 4,
         "class_name": "Flow Instability"
       },
       {
-        "encoded_idx": 5,
         "class_id": 5,
         "class_name": "Rapid Productivity Loss"
       },
       {
-        "encoded_idx": 6,
         "class_id": 6,
         "class_name": "Quick Restriction in PCK"
       },
       {
-        "encoded_idx": 7,
         "class_id": 7,
         "class_name": "Scaling in PCK"
       },
       {
-        "encoded_idx": 8,
         "class_id": 8,
         "class_name": "Hydrate in Production Line"
       },
       {
-        "encoded_idx": 9,
         "class_id": 9,
         "class_name": "Hydrate in Service Line"
       }
     ],
     "per_class": [
       {
-        "encoded_idx": 0,
         "class_id": 0,
         "class_name": "Normal Operation",
-        "support": 23853,
-        "predicted_count": 78340,
-        "precision": 0.3001,
-        "recall": 0.9855,
-        "f1_score": 0.4601,
-        "pr_auc": 0.266
+        "support": 21815,
+        "precision": 0.3941,
+        "recall": 0.9652,
+        "f1_score": 0.5597
       },
       {
-        "encoded_idx": 1,
         "class_id": 1,
         "class_name": "Abrupt Increase of BSW",
-        "support": 534,
-        "predicted_count": 0,
+        "support": 400,
         "precision": 0.0,
         "recall": 0.0,
-        "f1_score": 0.0,
-        "pr_auc": 0.0036
+        "f1_score": 0.0
       },
       {
-        "encoded_idx": 2,
         "class_id": 2,
         "class_name": "Spurious Closure of DHSV",
-        "support": 534,
-        "predicted_count": 774,
-        "precision": 0.3385,
-        "recall": 0.4906,
-        "f1_score": 0.4006,
-        "pr_auc": 0.4986
+        "support": 200,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0
       },
       {
-        "encoded_idx": 3,
         "class_id": 3,
         "class_name": "Severe Slugging",
-        "support": 12400,
-        "predicted_count": 0,
+        "support": 9300,
         "precision": 0.0,
         "recall": 0.0,
-        "f1_score": 0.0,
-        "pr_auc": 0.8111
+        "f1_score": 0.0
       },
       {
-        "encoded_idx": 4,
         "class_id": 4,
         "class_name": "Flow Instability",
-        "support": 41600,
-        "predicted_count": 177,
-        "precision": 0.1808,
-        "recall": 0.0008,
-        "f1_score": 0.0015,
-        "pr_auc": 0.3497
+        "support": 44100,
+        "precision": 0.9494,
+        "recall": 0.0341,
+        "f1_score": 0.0658
       },
       {
-        "encoded_idx": 5,
         "class_id": 5,
         "class_name": "Rapid Productivity Loss",
-        "support": 267,
-        "predicted_count": 201,
-        "precision": 0.9204,
-        "recall": 0.6929,
-        "f1_score": 0.7906,
-        "pr_auc": 0.6362
+        "support": 779,
+        "precision": 0.2818,
+        "recall": 0.2272,
+        "f1_score": 0.2516
       },
       {
-        "encoded_idx": 6,
         "class_id": 6,
         "class_name": "Quick Restriction in PCK",
-        "support": 0,
-        "predicted_count": 0,
+        "support": 248,
         "precision": 0.0,
         "recall": 0.0,
-        "f1_score": 0.0,
-        "pr_auc": null
+        "f1_score": 0.0
       },
       {
-        "encoded_idx": 7,
         "class_id": 7,
         "class_name": "Scaling in PCK",
-        "support": 1602,
-        "predicted_count": 196,
-        "precision": 0.8622,
-        "recall": 0.1055,
-        "f1_score": 0.188,
-        "pr_auc": 0.1673
+        "support": 400,
+        "precision": 0.0004,
+        "recall": 0.02,
+        "f1_score": 0.0008
       },
       {
-        "encoded_idx": 8,
         "class_id": 8,
         "class_name": "Hydrate in Production Line",
-        "support": 801,
-        "predicted_count": 79,
-        "precision": 0.038,
-        "recall": 0.0037,
-        "f1_score": 0.0068,
-        "pr_auc": 0.3249
+        "support": 600,
+        "precision": 0.3404,
+        "recall": 0.16,
+        "f1_score": 0.2177
       },
       {
-        "encoded_idx": 9,
         "class_id": 9,
         "class_name": "Hydrate in Service Line",
-        "support": 629,
-        "predicted_count": 2453,
-        "precision": 0.0791,
-        "recall": 0.3084,
-        "f1_score": 0.1259,
-        "pr_auc": 0.1509
+        "support": 745,
+        "precision": 0.001,
+        "recall": 0.0027,
+        "f1_score": 0.0015
       }
     ]
   },
-  "generalization_summary": {
-    "trainval_macro_f1": 0.8528,
-    "unseen_test_macro_f1": 0.2193,
-    "cross_well_oof_macro_f1": 0.2195,
-    "gap_trainval_minus_test": 0.6335,
-    "gap_trainval_minus_oof": 0.6333
-  },
-  "risk_summary": {
-    "disclaimer": "Model-Derived Risk Index \u2014 Not an Operational Safety Threshold.",
-    "weights": {
-      "abnormal_probability": 0.55,
-      "sensor_deviation": 0.25,
-      "temporal_persistence": 0.2
+  "cross_well": {
+    "n_folds": 5,
+    "total_wells": 40,
+    "overall": {
+      "num_samples": 239837,
+      "accuracy": 0.3872,
+      "precision": 0.1782,
+      "recall": 0.2727,
+      "macro_f1": 0.1975,
+      "weighted_f1": 0.2876,
+      "false_alarm_rate": 0.194,
+      "missed_event_rate": 0.7104,
+      "abnormal_detection_recall": 0.2896,
+      "confusion_matrix": [
+        [
+          86146,
+          88,
+          7250,
+          97,
+          2480,
+          124,
+          2,
+          9831,
+          551,
+          311
+        ],
+        [
+          447,
+          0,
+          188,
+          0,
+          0,
+          165,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          246,
+          0,
+          3027,
+          123,
+          345,
+          102,
+          124,
+          139,
+          0,
+          0
+        ],
+        [
+          7501,
+          0,
+          47,
+          0,
+          0,
+          1175,
+          0,
+          165,
+          79,
+          633
+        ],
+        [
+          78098,
+          147,
+          7039,
+          1,
+          434,
+          2264,
+          0,
+          13922,
+          0,
+          995
+        ],
+        [
+          558,
+          0,
+          2,
+          124,
+          902,
+          593,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          374,
+          0,
+          307,
+          0,
+          1,
+          0,
+          0,
+          127,
+          0,
+          0
+        ],
+        [
+          4820,
+          0,
+          0,
+          0,
+          2110,
+          0,
+          0,
+          270,
+          0,
+          0
+        ],
+        [
+          603,
+          0,
+          166,
+          0,
+          8,
+          0,
+          0,
+          5,
+          2018,
+          0
+        ],
+        [
+          1800,
+          0,
+          0,
+          2,
+          372,
+          5,
+          0,
+          2,
+          0,
+          382
+        ]
+      ],
+      "class_labels": [
+        {
+          "class_id": 0,
+          "class_name": "Normal Operation"
+        },
+        {
+          "class_id": 1,
+          "class_name": "Abrupt Increase of BSW"
+        },
+        {
+          "class_id": 2,
+          "class_name": "Spurious Closure of DHSV"
+        },
+        {
+          "class_id": 3,
+          "class_name": "Severe Slugging"
+        },
+        {
+          "class_id": 4,
+          "class_name": "Flow Instability"
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rapid Productivity Loss"
+        },
+        {
+          "class_id": 6,
+          "class_name": "Quick Restriction in PCK"
+        },
+        {
+          "class_id": 7,
+          "class_name": "Scaling in PCK"
+        },
+        {
+          "class_id": 8,
+          "class_name": "Hydrate in Production Line"
+        },
+        {
+          "class_id": 9,
+          "class_name": "Hydrate in Service Line"
+        }
+      ],
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Normal Operation",
+          "support": 106880,
+          "precision": 0.477,
+          "recall": 0.806,
+          "f1_score": 0.5993
+        },
+        {
+          "class_id": 1,
+          "class_name": "Abrupt Increase of BSW",
+          "support": 800,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0
+        },
+        {
+          "class_id": 2,
+          "class_name": "Spurious Closure of DHSV",
+          "support": 4106,
+          "precision": 0.1679,
+          "recall": 0.7372,
+          "f1_score": 0.2735
+        },
+        {
+          "class_id": 3,
+          "class_name": "Severe Slugging",
+          "support": 9600,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0
+        },
+        {
+          "class_id": 4,
+          "class_name": "Flow Instability",
+          "support": 102900,
+          "precision": 0.0652,
+          "recall": 0.0042,
+          "f1_score": 0.0079
+        },
+        {
+          "class_id": 5,
+          "class_name": "Rapid Productivity Loss",
+          "support": 2179,
+          "precision": 0.1339,
+          "recall": 0.2721,
+          "f1_score": 0.1795
+        },
+        {
+          "class_id": 6,
+          "class_name": "Quick Restriction in PCK",
+          "support": 809,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0
+        },
+        {
+          "class_id": 7,
+          "class_name": "Scaling in PCK",
+          "support": 7200,
+          "precision": 0.011,
+          "recall": 0.0375,
+          "f1_score": 0.0171
+        },
+        {
+          "class_id": 8,
+          "class_name": "Hydrate in Production Line",
+          "support": 2800,
+          "precision": 0.7621,
+          "recall": 0.7207,
+          "f1_score": 0.7408
+        },
+        {
+          "class_id": 9,
+          "class_name": "Hydrate in Service Line",
+          "support": 2563,
+          "precision": 0.1646,
+          "recall": 0.149,
+          "f1_score": 0.1564
+        }
+      ]
     },
-    "categories": {
-      "low": {
-        "min": 0,
-        "max": 25,
-        "label": "Low"
+    "folds": [
+      {
+        "fold": 1,
+        "num_test_wells": 1,
+        "num_test_windows": 66450,
+        "accuracy": 0.3763,
+        "macro_f1": 0.124,
+        "weighted_f1": 0.2848,
+        "false_alarm_rate": 0.2221
       },
-      "moderate": {
-        "min": 26,
-        "max": 50,
-        "label": "Moderate"
+      {
+        "fold": 2,
+        "num_test_wells": 10,
+        "num_test_windows": 43200,
+        "accuracy": 0.2303,
+        "macro_f1": 0.4816,
+        "weighted_f1": 0.1282,
+        "false_alarm_rate": 0.1446
       },
-      "high": {
-        "min": 51,
-        "max": 75,
-        "label": "High"
+      {
+        "fold": 3,
+        "num_test_wells": 10,
+        "num_test_windows": 43356,
+        "accuracy": 0.4834,
+        "macro_f1": 0.2911,
+        "weighted_f1": 0.5114,
+        "false_alarm_rate": 0.3581
       },
-      "critical": {
-        "min": 76,
-        "max": 100,
-        "label": "Critical"
+      {
+        "fold": 4,
+        "num_test_wells": 9,
+        "num_test_windows": 43481,
+        "accuracy": 0.3917,
+        "macro_f1": 0.2865,
+        "weighted_f1": 0.2768,
+        "false_alarm_rate": 0.0793
+      },
+      {
+        "fold": 5,
+        "num_test_wells": 10,
+        "num_test_windows": 43350,
+        "accuracy": 0.4596,
+        "macro_f1": 0.1913,
+        "weighted_f1": 0.333,
+        "false_alarm_rate": 0.0527
       }
-    },
-    "category_counts": {
-      "Low": 52329,
-      "Moderate": 12960,
-      "High": 6151,
-      "Critical": 10780
-    },
-    "true_normal_mean": 18.83,
-    "true_normal_median": 15.5,
-    "true_abnormal_mean": 35.15,
-    "true_abnormal_median": 21.5
+    ],
+    "per_well_results": [
+      {
+        "well_id": "WELL-00001",
+        "split": "train",
+        "num_recordings": 132,
+        "num_windows": 25650,
+        "accuracy": 0.3423,
+        "weighted_f1": 0.3455
+      },
+      {
+        "well_id": "WELL-00002",
+        "split": "train",
+        "num_recordings": 326,
+        "num_windows": 66450,
+        "accuracy": 0.3763,
+        "weighted_f1": 0.2848
+      },
+      {
+        "well_id": "WELL-00003",
+        "split": "train",
+        "num_recordings": 29,
+        "num_windows": 4800,
+        "accuracy": 0.9904,
+        "weighted_f1": 0.9933
+      },
+      {
+        "well_id": "WELL-00004",
+        "split": "test",
+        "num_recordings": 58,
+        "num_windows": 15431,
+        "accuracy": 0.1498,
+        "weighted_f1": 0.0721
+      },
+      {
+        "well_id": "WELL-00005",
+        "split": "train",
+        "num_recordings": 119,
+        "num_windows": 23550,
+        "accuracy": 0.4877,
+        "weighted_f1": 0.3714
+      },
+      {
+        "well_id": "WELL-00006",
+        "split": "test",
+        "num_recordings": 117,
+        "num_windows": 18150,
+        "accuracy": 0.9604,
+        "weighted_f1": 0.9485
+      },
+      {
+        "well_id": "WELL-00007",
+        "split": "train",
+        "num_recordings": 12,
+        "num_windows": 3300,
+        "accuracy": 0.0952,
+        "weighted_f1": 0.0242
+      },
+      {
+        "well_id": "WELL-00008",
+        "split": "train",
+        "num_recordings": 57,
+        "num_windows": 8550,
+        "accuracy": 0.6664,
+        "weighted_f1": 0.7998
+      },
+      {
+        "well_id": "WELL-00009",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.3367,
+        "weighted_f1": 0.3211
+      },
+      {
+        "well_id": "WELL-00010",
+        "split": "test",
+        "num_recordings": 89,
+        "num_windows": 25950,
+        "accuracy": 0.0241,
+        "weighted_f1": 0.0019
+      },
+      {
+        "well_id": "WELL-00011",
+        "split": "train",
+        "num_recordings": 13,
+        "num_windows": 3900,
+        "accuracy": 0.6772,
+        "weighted_f1": 0.7848
+      },
+      {
+        "well_id": "WELL-00012",
+        "split": "train",
+        "num_recordings": 2,
+        "num_windows": 600,
+        "accuracy": 0.6433,
+        "weighted_f1": 0.7317
+      },
+      {
+        "well_id": "WELL-00013",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.8433,
+        "weighted_f1": 0.8568
+      },
+      {
+        "well_id": "WELL-00014",
+        "split": "test",
+        "num_recordings": 55,
+        "num_windows": 16500,
+        "accuracy": 0.0317,
+        "weighted_f1": 0.0057
+      },
+      {
+        "well_id": "WELL-00015",
+        "split": "train",
+        "num_recordings": 2,
+        "num_windows": 450,
+        "accuracy": 0.9556,
+        "weighted_f1": 0.9722
+      },
+      {
+        "well_id": "WELL-00016",
+        "split": "test",
+        "num_recordings": 7,
+        "num_windows": 1656,
+        "accuracy": 0.5326,
+        "weighted_f1": 0.5476
+      },
+      {
+        "well_id": "WELL-00019",
+        "split": "train",
+        "num_recordings": 5,
+        "num_windows": 1350,
+        "accuracy": 0.6244,
+        "weighted_f1": 0.5465
+      },
+      {
+        "well_id": "WELL-00020",
+        "split": "train",
+        "num_recordings": 7,
+        "num_windows": 2100,
+        "accuracy": 0.2471,
+        "weighted_f1": 0.2425
+      },
+      {
+        "well_id": "WELL-00021",
+        "split": "train",
+        "num_recordings": 2,
+        "num_windows": 600,
+        "accuracy": 0.3333,
+        "weighted_f1": 0.1667
+      },
+      {
+        "well_id": "WELL-00022",
+        "split": "train",
+        "num_recordings": 8,
+        "num_windows": 2400,
+        "accuracy": 0.0112,
+        "weighted_f1": 0.0196
+      },
+      {
+        "well_id": "WELL-00023",
+        "split": "train",
+        "num_recordings": 4,
+        "num_windows": 1200,
+        "accuracy": 0.0833,
+        "weighted_f1": 0.0952
+      },
+      {
+        "well_id": "WELL-00024",
+        "split": "train",
+        "num_recordings": 19,
+        "num_windows": 5700,
+        "accuracy": 0.3333,
+        "weighted_f1": 0.1667
+      },
+      {
+        "well_id": "WELL-00025",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.1367,
+        "weighted_f1": 0.2127
+      },
+      {
+        "well_id": "WELL-00026",
+        "split": "test",
+        "num_recordings": 3,
+        "num_windows": 900,
+        "accuracy": 0.3956,
+        "weighted_f1": 0.3512
+      },
+      {
+        "well_id": "WELL-00027",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.9467,
+        "weighted_f1": 0.9626
+      },
+      {
+        "well_id": "WELL-00028",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.8767,
+        "weighted_f1": 0.9203
+      },
+      {
+        "well_id": "WELL-00029",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.7733,
+        "weighted_f1": 0.7789
+      },
+      {
+        "well_id": "WELL-00030",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.9633,
+        "weighted_f1": 0.9638
+      },
+      {
+        "well_id": "WELL-00031",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.9767,
+        "weighted_f1": 0.9769
+      },
+      {
+        "well_id": "WELL-00032",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.97,
+        "weighted_f1": 0.9703
+      },
+      {
+        "well_id": "WELL-00033",
+        "split": "train",
+        "num_recordings": 6,
+        "num_windows": 900,
+        "accuracy": 0.6767,
+        "weighted_f1": 0.8072
+      },
+      {
+        "well_id": "WELL-00034",
+        "split": "train",
+        "num_recordings": 6,
+        "num_windows": 900,
+        "accuracy": 1.0,
+        "weighted_f1": 1.0
+      },
+      {
+        "well_id": "WELL-00035",
+        "split": "train",
+        "num_recordings": 6,
+        "num_windows": 900,
+        "accuracy": 0.98,
+        "weighted_f1": 0.9899
+      },
+      {
+        "well_id": "WELL-00036",
+        "split": "train",
+        "num_recordings": 3,
+        "num_windows": 450,
+        "accuracy": 1.0,
+        "weighted_f1": 1.0
+      },
+      {
+        "well_id": "WELL-00037",
+        "split": "train",
+        "num_recordings": 4,
+        "num_windows": 900,
+        "accuracy": 0.5489,
+        "weighted_f1": 0.409
+      },
+      {
+        "well_id": "WELL-00038",
+        "split": "train",
+        "num_recordings": 2,
+        "num_windows": 300,
+        "accuracy": 0.93,
+        "weighted_f1": 0.9637
+      },
+      {
+        "well_id": "WELL-00039",
+        "split": "train",
+        "num_recordings": 2,
+        "num_windows": 300,
+        "accuracy": 0.71,
+        "weighted_f1": 0.8304
+      },
+      {
+        "well_id": "WELL-00040",
+        "split": "train",
+        "num_recordings": 1,
+        "num_windows": 300,
+        "accuracy": 0.4567,
+        "weighted_f1": 0.4174
+      },
+      {
+        "well_id": "WELL-00041",
+        "split": "train",
+        "num_recordings": 9,
+        "num_windows": 1500,
+        "accuracy": 0.7407,
+        "weighted_f1": 0.7654
+      },
+      {
+        "well_id": "WELL-00042",
+        "split": "train",
+        "num_recordings": 5,
+        "num_windows": 1500,
+        "accuracy": 0.3547,
+        "weighted_f1": 0.3483
+      }
+    ]
   },
+  "early_warning": {
+    "total_recordings": 329,
+    "total_event_recordings": 197,
+    "total_normal_recordings": 132,
+    "detected_early": 4,
+    "detected_late": 0,
+    "detected_no_lead_time": 135,
+    "missed_events": 58,
+    "false_warnings": 5,
+    "normal_false_alarm_rate": 0.0379,
+    "lead_time_stats": {
+      "count": 4,
+      "mean_seconds": 2389.2,
+      "median_seconds": 2215.0,
+      "min_seconds": 1532.0,
+      "max_seconds": 3595.0,
+      "mean_minutes": 39.82,
+      "median_minutes": 36.92
+    }
+  },
+  "global_shap": {
+    "samples_used": 1200,
+    "top_sensors": [
+      {
+        "sensor": "P-JUS-CKGL",
+        "label": "Gas-Lift Valve Pressure (P-JUS-CKGL)",
+        "group": "Pressure",
+        "importance": 0.62597,
+        "share_pct": 16.6
+      },
+      {
+        "sensor": "P-TPT",
+        "label": "Tubing Pressure (P-TPT)",
+        "group": "Pressure",
+        "importance": 0.5451,
+        "share_pct": 14.4
+      },
+      {
+        "sensor": "T-TPT",
+        "label": "Tubing Temperature (T-TPT)",
+        "group": "Temperature",
+        "importance": 0.44418,
+        "share_pct": 11.8
+      },
+      {
+        "sensor": "QGL",
+        "label": "Gas-Lift Flow Rate (QGL)",
+        "group": "Flow",
+        "importance": 0.41636,
+        "share_pct": 11.0
+      },
+      {
+        "sensor": "P-ANULAR",
+        "label": "Annulus Pressure (P-ANULAR)",
+        "group": "Pressure",
+        "importance": 0.37072,
+        "share_pct": 9.8
+      },
+      {
+        "sensor": "T-PDG",
+        "label": "Bottomhole Temperature (T-PDG)",
+        "group": "Temperature",
+        "importance": 0.33688,
+        "share_pct": 8.9
+      },
+      {
+        "sensor": "P-MON-CKP",
+        "label": "Choke Upstream Pressure (P-MON-CKP)",
+        "group": "Pressure",
+        "importance": 0.28733,
+        "share_pct": 7.6
+      },
+      {
+        "sensor": "ABER-CKP",
+        "label": "Production Choke Opening (ABER-CKP)",
+        "group": "Valve",
+        "importance": 0.2833,
+        "share_pct": 7.5
+      },
+      {
+        "sensor": "T-JUS-CKP",
+        "label": "Choke Downstream Temperature (T-JUS-CKP)",
+        "group": "Temperature",
+        "importance": 0.25269,
+        "share_pct": 6.7
+      },
+      {
+        "sensor": "ESTADO-DHSV",
+        "label": "Safety Valve State (DHSV) (ESTADO-DHSV)",
+        "group": "Valve",
+        "importance": 0.12516,
+        "share_pct": 3.3
+      },
+      {
+        "sensor": "P-PDG",
+        "label": "Bottomhole Pressure (P-PDG)",
+        "group": "Pressure",
+        "importance": 0.08958,
+        "share_pct": 2.4
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "P-JUS-CKGL__std",
+        "label": "P-JUS-CKGL - Fluctuation (Std Dev)",
+        "sensor": "P-JUS-CKGL",
+        "importance": 0.3213
+      },
+      {
+        "feature": "QGL__min_shift",
+        "label": "QGL - Lowest Dip",
+        "sensor": "QGL",
+        "importance": 0.15151
+      },
+      {
+        "feature": "T-TPT__min_shift",
+        "label": "T-TPT - Lowest Dip",
+        "sensor": "T-TPT",
+        "importance": 0.14657
+      },
+      {
+        "feature": "P-TPT__std",
+        "label": "P-TPT - Fluctuation (Std Dev)",
+        "sensor": "P-TPT",
+        "importance": 0.139
+      },
+      {
+        "feature": "QGL__std",
+        "label": "QGL - Fluctuation (Std Dev)",
+        "sensor": "QGL",
+        "importance": 0.13868
+      },
+      {
+        "feature": "T-TPT__change",
+        "label": "T-TPT - 60s Net Change",
+        "sensor": "T-TPT",
+        "importance": 0.13597
+      },
+      {
+        "feature": "T-PDG__deviation",
+        "label": "T-PDG - Deviation from Baseline",
+        "sensor": "T-PDG",
+        "importance": 0.13361
+      },
+      {
+        "feature": "P-ANULAR__min_shift",
+        "label": "P-ANULAR - Lowest Dip",
+        "sensor": "P-ANULAR",
+        "importance": 0.13013
+      },
+      {
+        "feature": "P-TPT__min_shift",
+        "label": "P-TPT - Lowest Dip",
+        "sensor": "P-TPT",
+        "importance": 0.12024
+      },
+      {
+        "feature": "ABER-CKP__std",
+        "label": "ABER-CKP - Fluctuation (Std Dev)",
+        "sensor": "ABER-CKP",
+        "importance": 0.11673
+      }
+    ],
+    "note": "SHAP shows how much each sensor influenced the XGBoost model's decision, not proven physical cause."
+  },
+  "severity_disclaimer": "Model-Derived Research Indicator - Not an Industrial Safety Threshold.",
   "generated_figures": [
     "confusion_matrix.png",
-    "global_shap_importance.png",
-    "pr_curves.png",
-    "cross_well_performance.png",
-    "lead_time_distribution.png",
-    "risk_score_distribution.png"
-  ],
-  "limitations": [
-    "Real 3W offshore wells exhibit uneven sensor availability and strong class imbalance.",
-    "Detection lead time is computed strictly when a recording contains both a pre-event baseline and a labeled steady-state onset; it is never fabricated.",
-    "Cross-well generalization reflects inherent geological and operational differences across distinct wells.",
-    "SHAP values reflect XGBoost model feature contributions and do not prove physical causality.",
-    "The 0\u2013100 risk score is a Model-Derived Risk Index \u2014 Not an Operational Safety Threshold."
+    "global_shap.png",
+    "cross_well_accuracy.png"
   ]
 }

@@ -1,12 +1,12 @@
 # ==============================================================================
-# Configuration for:
-# "Explainable Machine Learning-Based Early Detection and Severity Assessment
-#  of Abnormal Events in Oil Wells"
+# Simple, Self-Documenting Configuration
+# Project: Explainable Machine Learning-Based Early Detection and Severity
+#          Assessment of Abnormal Events in Oil Wells
 # ==============================================================================
 
 project:
-  name: "Explainable ML Early Detection & Severity Assessment of Oil-Well Abnormal Events"
-  version: "1.0.0"
+  name: "Explainable Oil-Well Early Detection & Severity Assessment"
+  version: "2.0.0"
   random_seed: 42
 
 dataset:
@@ -18,9 +18,62 @@ dataset:
   figshare_article_id: "29205836"
   raw_dir: "data/raw"
   processed_dir: "data/processed"
-  # Only use real offshore oil-well recordings (WELL-*) to strictly avoid synthetic/simulated/hand-drawn training data
+  # Use only real offshore well recordings (WELL-*), never synthetic/simulated files
   include_real_only: true
-  # Official 3W Dataset 2.0.0 event class names (codes 101-109 represent transient phases of 1-9)
+  # Map developing transient labels (101-109) to their event type (1-9) so XGBoost learns early signs
+  map_transient_to_event_class: true
+
+  # 11 core physical oil-well sensors grouped by physical meaning (Pressure, Temperature, Flow, Valve)
+  core_sensors:
+    P-PDG:
+      label: "Bottomhole Pressure"
+      group: "Pressure"
+      unit: "Pa"
+    P-TPT:
+      label: "Tubing Pressure"
+      group: "Pressure"
+      unit: "Pa"
+    P-MON-CKP:
+      label: "Choke Upstream Pressure"
+      group: "Pressure"
+      unit: "Pa"
+    P-JUS-CKGL:
+      label: "Gas-Lift Valve Pressure"
+      group: "Pressure"
+      unit: "Pa"
+    P-ANULAR:
+      label: "Annulus Pressure"
+      group: "Pressure"
+      unit: "Pa"
+    T-TPT:
+      label: "Tubing Temperature"
+      group: "Temperature"
+      unit: "degC"
+    T-PDG:
+      label: "Bottomhole Temperature"
+      group: "Temperature"
+      unit: "degC"
+    T-JUS-CKP:
+      label: "Choke Downstream Temperature"
+      group: "Temperature"
+      unit: "degC"
+    QGL:
+      label: "Gas-Lift Flow Rate"
+      group: "Flow"
+      unit: "m3/s"
+    ABER-CKP:
+      label: "Production Choke Opening"
+      group: "Valve"
+      unit: "%"
+    ESTADO-DHSV:
+      label: "Safety Valve State (DHSV)"
+      group: "Valve"
+      unit: "state"
+
+  # 3 key sensors highlighted on the Overview Dashboard
+  overview_key_sensors: ["P-TPT", "T-TPT", "QGL"]
+
+  # Official 3W Dataset event classes
   class_names:
     0: "Normal Operation"
     1: "Abrupt Increase of BSW"
@@ -32,163 +85,78 @@ dataset:
     7: "Scaling in PCK"
     8: "Hydrate in Production Line"
     9: "Hydrate in Service Line"
-  # Map transient codes (100 + k) to their target event class k for early-stage supervised detection
-  # while retaining original raw transient vs steady-state codes for scientifically valid lead-time measurement
-  map_transient_to_event_class: true
-  # Minimum number of distinct real wells required per class to retain a class for cross-well evaluation
-  min_wells_per_class: 2
-
-preprocessing:
-  # Drop sensors that have higher than this fraction of missing values across all real recordings
-  max_sensor_missing_ratio: 0.70
-  # Per-recording causal forward-fill limit (in samples/seconds) before falling back to training-set median
-  ffill_limit: 60
-  # Rolling baseline window (in number of windows) for computing causal deviation features
-  baseline_lookback_windows: 6
-  # Cap extreme numeric outliers during deviation normalization (in standard deviations)
-  deviation_zscore_clip: 6.0
-  # Resample/verify 1 Hz cadence if needed
-  expected_sampling_seconds: 1.0
 
 windowing:
+  # Each prediction uses a 60-second sliding window updated every 10 seconds (past readings only)
   window_size_seconds: 60
   step_size_seconds: 10
-  # Minimum valid observations required inside a window
-  min_valid_fraction: 0.5
-  # Maximum windows sampled from pure-normal recordings to avoid extreme storage/memory bloat while keeping full fault episodes intact
-  max_windows_per_normal_recording: 180
-  # For fault recordings, keep full recording up to max_windows_per_event_recording centered/covering pre-event + transient + event
-  max_windows_per_event_recording: 400
-  # Label assignment rule inside each causal window [t - W, t]:
-  # "last_valid": uses the label at window_end (most recent causal state)
-  label_strategy: "last_valid"
+  # Causal forward-fill limit (seconds) for brief sensor dropouts
+  ffill_limit: 60
+  # Cap windows per recording during dataset creation so training stays fast on a student laptop
+  max_windows_per_normal_recording: 150
+  max_windows_per_event_recording: 300
 
 splitting:
-  # Well-wise separation: no well appears in more than one split
-  train_well_fraction: 0.60
-  val_well_fraction: 0.20
-  test_well_fraction: 0.20
-  # Additional cross-well k-fold evaluation across distinct wells
+  # Strict well-wise separation: 75% of wells for training, 25% completely unseen wells for testing
+  train_well_fraction: 0.75
+  test_well_fraction: 0.25
+  # 5-fold cross-well validation across all distinct wells
   cross_well_folds: 5
 
+# Single primary ML algorithm: XGBoost Classifier
 xgboost:
-  # Single primary ML classification model: XGBoost (Extreme Gradient Boosting)
-  objective: "multi:softprob"
-  eval_metric: "mlogloss"
-  tree_method: "hist"
-  n_jobs: -1
-  early_stopping_rounds: 25
+  n_estimators: 120
+  max_depth: 5
+  learning_rate: 0.06
+  subsample: 0.80
+  colsample_bytree: 0.70
+  min_child_weight: 20
+  reg_alpha: 1.5
+  reg_lambda: 5.0
   use_class_weights: true
-  # Baseline XGBoost configuration
-  baseline:
-    n_estimators: 100
-    max_depth: 4
-    learning_rate: 0.10
-    subsample: 0.85
-    colsample_bytree: 0.85
-    min_child_weight: 5
-    reg_alpha: 0.0
-    reg_lambda: 1.0
-  # Candidate hyperparameter configurations for legitimate validation-set tuning (all XGBoost)
-  tuning_grid:
-    - name: "xgb_depth4_lr006_reg"
-      n_estimators: 350
-      max_depth: 4
-      learning_rate: 0.06
-      subsample: 0.75
-      colsample_bytree: 0.55
-      min_child_weight: 20
-      reg_alpha: 1.5
-      reg_lambda: 5.0
-    - name: "xgb_depth5_lr005_reg"
-      n_estimators: 400
-      max_depth: 5
-      learning_rate: 0.05
-      subsample: 0.75
-      colsample_bytree: 0.50
-      min_child_weight: 25
-      reg_alpha: 2.0
-      reg_lambda: 6.0
-    - name: "xgb_depth3_lr005_strongreg"
-      n_estimators: 450
-      max_depth: 3
-      learning_rate: 0.05
-      subsample: 0.70
-      colsample_bytree: 0.50
-      min_child_weight: 30
-      reg_alpha: 3.0
-      reg_lambda: 10.0
-    - name: "xgb_depth6_lr004_reg"
-      n_estimators: 400
-      max_depth: 6
-      learning_rate: 0.04
-      subsample: 0.80
-      colsample_bytree: 0.55
-      min_child_weight: 15
-      reg_alpha: 1.0
-      reg_lambda: 4.0
 
+# Simple 3-state Early-Warning thresholds (NORMAL -> WARNING -> CRITICAL)
 early_warning:
-  # Developing behaviour threshold (P(abnormal) = 1 - P(Normal))
-  developing_probability_threshold: 0.45
-  # Reliable warning probability threshold
-  warning_probability_threshold: 0.65
-  # High-confidence / critical warning probability threshold
-  critical_probability_threshold: 0.85
-  # Minimum confidence on predicted abnormal class to count toward persistent warning
-  min_event_confidence: 0.40
-  # Number of consecutive windows meeting warning threshold before issuing FIRST_RELIABLE_WARNING_TIME
-  persistence_windows: 3
+  # Abnormal probability = 1 - P(Normal)
+  warning_threshold: 0.45
+  critical_threshold: 0.65
+  # Number of consecutive high-probability windows required to raise CRITICAL status
+  consecutive_windows_for_critical: 3
 
+# Simple, transparent 0-100 Risk Score formula:
+#   Risk Score = 50 * abnormal_probability + 25 * sensor_deviation + 25 * duration_factor
 severity:
-  # Transparent, reproducible model-derived risk score formula (0 - 100):
-  # Risk = 100 * (w_prob * abnormal_prob + w_dev * normalized_sensor_deviation + w_pers * persistence_factor)
-  disclaimer: "Model-Derived Risk Index — Not an Operational Safety Threshold."
+  disclaimer: "Model-Derived Research Indicator - Not an Industrial Safety Threshold."
   weights:
-    abnormal_probability: 0.55
-    sensor_deviation: 0.25
-    temporal_persistence: 0.20
-  # Persistence saturation window count (at which persistence_factor reaches 1.0)
-  persistence_saturation_windows: 6
+    abnormal_probability: 50
+    sensor_deviation: 25
+    duration: 25
+  # Consecutive abnormal windows needed for duration_factor to reach 100% (5 windows = 25 points)
+  duration_saturation_windows: 5
   categories:
-    low:
-      min: 0
-      max: 25
-      label: "Low"
-    moderate:
-      min: 26
-      max: 50
-      label: "Moderate"
-    high:
-      min: 51
-      max: 75
-      label: "High"
-    critical:
-      min: 76
-      max: 100
-      label: "Critical"
+    - { min: 0,  max: 25,  label: "Low Risk" }
+    - { min: 26, max: 50,  label: "Moderate Risk" }
+    - { min: 51, max: 75,  label: "High Risk" }
+    - { min: 76, max: 100, label: "Critical Risk" }
 
 explainability:
-  # Number of background samples saved for reference & global SHAP computation
-  global_shap_max_samples: 1500
-  top_k_features: 10
-  top_k_sensors: 6
-
-paths:
-  models_dir: "models"
-  xgboost_model_dir: "models/xgboost_model"
-  preprocessing_dir: "models/preprocessing_pipeline"
-  metadata_dir: "models/model_metadata"
-  reports_dir: "reports"
-  metrics_dir: "reports/metrics"
-  figures_dir: "reports/figures"
-  validation_report_dir: "reports/validation_report"
+  top_sensors_count: 3
+  bar_chart_features_count: 6
+  global_shap_samples: 1200
 
 replay:
   default_speed: 1.0
-  available_speeds: [0.5, 1.0, 2.0, 5.0, 10.0]
+  available_speeds: [0.5, 1.0, 2.0, 5.0]
   max_cached_recordings: 8
-  max_replay_windows: 600
+  max_replay_windows: 500
+
+paths:
+  xgboost_model_dir: "models/xgboost_model"
+  preprocessing_dir: "models/preprocessing_pipeline"
+  metadata_dir: "models/model_metadata"
+  metrics_dir: "reports/metrics"
+  figures_dir: "reports/figures"
+  validation_report_dir: "reports/validation_report"
 
 api:
   host: "127.0.0.1"
@@ -196,6 +164,3 @@ api:
   cors_origins:
     - "http://localhost:5173"
     - "http://127.0.0.1:5173"
-    - "http://localhost:3000"
-    - "http://127.0.0.1:3000"
-
